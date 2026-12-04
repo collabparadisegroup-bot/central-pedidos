@@ -201,6 +201,7 @@ function inicio() {
   if (S.papel === 'cliente') {
     const ms = (D.marcas || []);
     return topo('Olá, ' + (S.nome || '')) + `<main class="main">
+      ${repSelect()}
       <div class="sec-t"><b>Suas marcas</b><span class="mut small">${esc(D.cliente.cidade || '')}</span></div>
       ${ms.length ? `<div class="brands">${ms.map(m => `<button class="brand" data-marca="${esc(m.id)}">${esc(m.nome)}<small>${esc(m.segmento ? m.segmento.nome : (m.tipo === 'Link' ? 'abre o portal ↗' : 'liberada'))}</small></button>`).join('')}</div>`
         : `<div class="empty">Nenhuma marca liberada ainda. Fale com o seu representante.</div>`}
@@ -237,6 +238,7 @@ function conta() {
 }
 POS.home = () => {
   const b = document.getElementById('bSair'); if (b) b.onclick = () => sair(false);
+  const cr = document.getElementById('cRep'); if (cr) cr.onchange = () => store.set('repCli', cr.value);
   const cb = document.getElementById('cBusca');
   if (cb) cb.addEventListener('input', () => { document.getElementById('cLista').innerHTML = listaClientes(D.clientes || [], cb.value); });
 };
@@ -265,14 +267,98 @@ async function abrirColecao(colId) {
   if (m.tipo === 'Link' && m.link) { window.open(m.link, '_blank', 'noopener'); return; }
   at.colecaoId = colId;
   const seg = at.segmentoId || (m.segmentos && m.segmentos[0] && m.segmentos[0].id) || '';
+  carregando('Abrindo o catálogo…');
   try {
-    const r = at.cnpj ? await api('iniciarAtendimento', S.token, m.id, at.cnpj, seg, colId) : await api('iniciarOrcamento', S.token, m.id, seg, colId);
-    at.ctx = r; tela = 'catalogo'; render();
-  } catch (e) { toast(e.message); }
+    if (at.cnpj) {
+      const r = await api('iniciarAtendimento', S.token, m.id, at.cnpj, seg, colId);
+      const cli = (D.clientes || []).find(c => c.cnpj === at.cnpj) || {};
+      const irmas = cli.grupo ? (D.clientes || []).filter(c => c.grupo && c.grupo === cli.grupo) : [cli];
+      await abrirCatalogo({ modo: 'pedido', origem: S.papel, rep: S.papel === 'rep' && D.rep ? D.rep : null, cliente: r.cliente, marca: r.marca, segmento: r.segmento, colecao: r.colecao,
+        aprovacao: r.precisaAprovacao, aprovacaoMotivo: r.motivo || '', grupo: lojasCtx(irmas, r.marca.id, m.segmentos || []) });
+    } else {
+      const r = await api('iniciarOrcamento', S.token, m.id, seg, colId);
+      await abrirCatalogo({ modo: 'orcamento', origem: S.papel, rep: S.papel === 'rep' && D.rep ? D.rep : null, cliente: null, marca: r.marca, segmento: r.segmento, colecao: r.colecao,
+        aprovacao: !!r.precisaAprovacao, aprovacaoMotivo: r.motivo || '' });
+    }
+  } catch (e) { render(); toast(e.message); }
+}
+
+/* ---------- catálogos: os mesmos da Central, abertos dentro do app ----------
+   A página do catálogo vem da Central (ação "pagina") e roda aqui com uma "ponte" no lugar do google.script.run.
+   Assim regras, grades, PDF, Excel e envio por e-mail são exatamente os da Central, e atualizar um catálogo lá atualiza aqui. */
+const CATALOGOS = { 'hurley-pe': { link: 'https://b2b.surfco.com.br/' } };
+function lojasCtx(lojas, marcaId, segs) {
+  return (lojas || []).map(c => { const lib = !!(c.lib && Object.prototype.hasOwnProperty.call(c.lib, marcaId)); const sid = lib ? c.lib[marcaId] : ''; const s = (segs || []).find(x => x.id === sid);
+    return { cnpj: c.cnpj, razao: c.razao, fantasia: c.fantasia, liberada: lib, segId: sid, segNome: s ? s.nome : ((c.libNome && c.libNome[marcaId]) || '') }; });
+}
+function carregando(t) { $app.innerHTML = `<div class="boot"><div class="spin"></div><p>${esc(t)}</p></div>`; }
+async function abrirCatalogo(ctx) {
+  const nb = /new\s*balance/i.test((ctx.marca && ctx.marca.nome) || '');
+  if (ctx.colecao && !ctx.colecao.catalogo && ctx.colecao.tipo === 'Pronta entrega' && nb) ctx.colecao = Object.assign({}, ctx.colecao, { catalogo: 'nb-pe' });
+  if (ctx.colecao && !ctx.colecao.catalogo && /meia/i.test(ctx.colecao.nome || '') && nb) ctx.colecao = Object.assign({}, ctx.colecao, { catalogo: 'nb-meias' });
+  const id = ctx.colecao && ctx.colecao.catalogo;
+  if (!id) { render(); toast('O catálogo desta coleção ainda não foi montado na Central.'); return; }
+  if (CATALOGOS[id] && CATALOGOS[id].link) { render(); window.open(CATALOGOS[id].link, '_blank', 'noopener'); return; }
+  try {
+    sessionStorage.setItem('cp_sess', JSON.stringify({ token: S.token, papel: S.papel, nome: S.nome }));
+    localStorage.setItem('cp_atend', JSON.stringify(Object.assign({ t: Date.now() }, ctx)));
+    if (id === 'oakley-portal') sessionStorage.setItem('cp_material', JSON.stringify({ t: Date.now(), marca: ctx.marca.nome, link: ctx.marca.link || '' }));
+    sessionStorage.setItem('cp_app_volta', JSON.stringify({ tela: S.papel === 'cliente' ? 'home' : 'novo', at: { cnpj: at.cnpj, marcaId: at.marcaId, segmentoId: at.segmentoId } }));
+  } catch (e) { }
+  const html = await api('pagina', id);
+  const volta = location.href.split('#')[0] + '#voltar';
+  const ponte = `<script>(${ponteCentral.toString()})(${JSON.stringify(window.CENTRAL.api)});<\/script>`;
+  let pag = String(html).split('%%BASE%%').join(volta);
+  pag = /<head[^>]*>/i.test(pag) ? pag.replace(/<head[^>]*>/i, m => m + ponte) : ponte + pag;
+  history.pushState({ cat: id }, '', location.href.split('#')[0] + '#catalogo');
+  document.open(); document.write(pag); document.close();
+}
+/* roda dentro da página do catálogo: faz google.script.run.withSuccessHandler(f).algo(args) virar chamada à Central */
+function ponteCentral(URL_API) {
+  function chamar(fn, args, ok, falha) {
+    var corpo = fn === 'api' ? { acao: args[0], args: args[1] || [] } : { acao: fn, args: args };
+    fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (fn === 'api') return ok && ok(r); ok && ok(r && r.ok && Object.prototype.hasOwnProperty.call(r, 'dados') ? r.dados : r); })
+      .catch(function (e) { falha ? falha(e) : console.error(e); });
+  }
+  function corredor(ok, falha) {
+    return new Proxy({}, { get: function (_, nome) {
+      if (nome === 'withSuccessHandler') return function (f) { return corredor(f, falha); };
+      if (nome === 'withFailureHandler') return function (f) { return corredor(ok, f); };
+      if (nome === 'withUserObject') return function () { return corredor(ok, falha); };
+      return function () { chamar(String(nome), Array.prototype.slice.call(arguments), ok, falha); };
+    } });
+  }
+  window.google = { script: { run: corredor(null, null), host: { close: function () { }, setHeight: function () { } } } };
+  window.addEventListener('popstate', function () { location.reload(); });
 }
 TELAS.catalogo = () => topo((at.ctx && at.ctx.marca ? at.ctx.marca.nome : 'Catálogo') + (at.ctx && at.ctx.colecao ? ' · ' + at.ctx.colecao.nome : ''), S.papel === 'cliente' ? 'home' : 'novo') + `<main class="main">
   ${at.ctx && at.ctx.motivo ? `<div class="card" style="border-color:var(--warn)"><b>Vai para aprovação</b><div class="mut small">${esc(at.ctx.motivo)}</div></div><div style="height:12px"></div>` : ''}
   <div class="empty">O catálogo novo para o celular está em construção.</div></main>`;
+
+/* ---------- cliente: coleção e representante ---------- */
+let cliMarca = null;
+TELAS.cliColecao = () => topo(cliMarca.nome, 'home') + `<main class="main">
+  ${repSelect()}
+  <span class="lbl">Qual pedido?</span>
+  <div class="list">${(cliMarca.colecoes || []).map(c => `<button class="item" data-ccol="${esc(c.id)}"><span class="t"><b>${esc(c.nome)}</b><span class="s">${esc(c.tipo || '')}${c.categoria ? ' · ' + esc(c.categoria) : ''}</span></span><span class="arr">›</span></button>`).join('')}</div></main>`;
+POS.cliColecao = () => { const s = document.getElementById('cRep'); if (s) s.onchange = () => store.set('repCli', s.value); };
+function repSelect() {
+  const reps = (D && D.reps) || []; if (!reps.length) return '';
+  const atual = store.get('repCli') || '';
+  return `<label class="lbl" for="cRep" style="margin-top:0">Representante responsável</label><select class="inp" id="cRep"><option value="">Selecione…</option>${reps.map(r => `<option value="${esc(r.email)}"${atual === r.email ? ' selected' : ''}>${esc(r.nome)}</option>`).join('')}</select>`;
+}
+async function abrirCliente(m, col) {
+  const email = store.get('repCli') || '';
+  const rp = ((D && D.reps) || []).find(r => r.email === email);
+  if (!rp) { cliMarca = m; tela = 'cliColecao'; render(); toast('Escolha o representante responsável.'); return; }
+  carregando('Abrindo o catálogo…');
+  try {
+    await abrirCatalogo({ modo: 'pedido', origem: 'cliente', rep: { nome: rp.nome, email: rp.email }, cliente: { cnpj: D.cliente.cnpj, razao: D.cliente.razao, fantasia: D.cliente.fantasia },
+      marca: { id: m.id, nome: m.nome, link: m.link || '' }, segmento: m.segmento, colecao: col, aprovacao: false, grupo: lojasCtx(D.grupo, m.id, []) });
+  } catch (e) { render(); toast(e.message); }
+}
 
 /* ---------- trocar senha ---------- */
 let senhaMsg = '';
@@ -297,9 +383,13 @@ $app.addEventListener('click', ev => {
   if (b.dataset.col) return abrirColecao(b.dataset.col);
   if (b.dataset.marca) { // cliente escolhe a marca
     const m = (D.marcas || []).find(x => x.id === b.dataset.marca);
-    if (m && m.tipo === 'Link' && m.link) { window.open(m.link, '_blank', 'noopener'); return; }
-    toast('Catálogo no app: em construção.');
+    if (!m) return;
+    if (m.tipo === 'Link' && m.link) { window.open(m.link, '_blank', 'noopener'); return; }
+    const cols = m.colecoes || [];
+    if (cols.length === 1) return abrirCliente(m, cols[0]);
+    cliMarca = m; tela = 'cliColecao'; return render();
   }
+  if (b.dataset.ccol) { const c = (cliMarca.colecoes || []).find(x => x.id === b.dataset.ccol); if (c) abrirCliente(cliMarca, c); }
 });
 
 /* ---------- início ---------- */
@@ -310,5 +400,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   }).catch(() => { });
 }
 tela = S ? 'home' : 'login';
-render();
+if (S && /#(voltar|catalogo)$/.test(location.hash)) {   // voltou do catálogo
+  try { const v = JSON.parse(sessionStorage.getItem('cp_app_volta') || 'null'); if (v) { at = v.at || {}; tela = v.tela || 'home'; } } catch (e) { }
+  history.replaceState(null, '', location.href.split('#')[0]);
+}
+if (tela !== 'home' && tela !== 'login' && S) { carregar().then(render).catch(() => { tela = 'home'; render(); }); carregando('Carregando…'); }
+else render();
 })();

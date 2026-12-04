@@ -8,7 +8,13 @@ var ACOES_APP_DIRETAS_ = {
   dadosCatalogo: function (a) { return dadosCatalogo(a[0], a[1], a[2]); },
   fotoCatalogo: function (a) { return fotoCatalogo(a[0], a[1], a[2]); },
   modeloCatalogo: function (a) { return modeloCatalogo(a[0], a[1], a[2], a[3]); },
-  enviarEmail: function (a) { return enviarEmail(a[0], a[1]); }
+  enviarEmail: function (a) { return enviarEmail(a[0], a[1]); },
+  // página do catálogo (a mesma da Central), para o app abrir com os dados da sessão dele
+  pagina: function (a) {
+    var id = String(a[0] || ''), pag = PAGINAS_[id];
+    if (!pag) return { ok: false, erro: 'Catálogo desconhecido.' };
+    return HtmlService.createHtmlOutputFromFile(pag.arquivo).getContent().split('%%CAT%%').join(id);
+  }
 };
 
 function doPost(e) {

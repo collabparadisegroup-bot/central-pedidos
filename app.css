@@ -67,4 +67,4 @@ h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:800;letter-spacin
 .search{position:relative}
 .search .inp{padding-left:38px}
 .search:before{content:"⌕";position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:18px}
-@media(min-width:900px){#app{max-width:720px}.brands{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:700px){#app{max-width:860px}.brands{grid-template-columns:repeat(3,1fr)}.main{padding-left:24px;padding-right:24px}}
