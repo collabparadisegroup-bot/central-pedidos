@@ -305,7 +305,7 @@ function lojasCtx(lojas, marcaId, segs) {
     return { cnpj: c.cnpj, razao: c.razao, fantasia: c.fantasia, liberada: lib, segId: sid, segNome: s ? s.nome : ((c.libNome && c.libNome[marcaId]) || '') }; });
 }
 function carregando(t) { $app.innerHTML = `<div class="boot"><div class="spin"></div><p>${esc(t)}</p></div>`; }
-async function abrirCatalogo(ctx) {
+async function abrirCatalogo(ctx, reabrir) {
   const nb = /new\s*balance/i.test((ctx.marca && ctx.marca.nome) || '');
   if (ctx.colecao && !ctx.colecao.catalogo && ctx.colecao.tipo === 'Pronta entrega' && nb) ctx.colecao = Object.assign({}, ctx.colecao, { catalogo: 'nb-pe' });
   if (ctx.colecao && !ctx.colecao.catalogo && /meia/i.test(ctx.colecao.nome || '') && nb) ctx.colecao = Object.assign({}, ctx.colecao, { catalogo: 'nb-meias' });
@@ -317,17 +317,18 @@ async function abrirCatalogo(ctx) {
     localStorage.setItem('cp_atend', JSON.stringify(Object.assign({ t: Date.now() }, ctx)));
     if (id === 'oakley-portal') sessionStorage.setItem('cp_material', JSON.stringify({ t: Date.now(), marca: ctx.marca.nome, link: ctx.marca.link || '' }));
     sessionStorage.setItem('cp_app_volta', JSON.stringify({ tela: S.papel === 'cliente' ? 'home' : 'novo', at: { cnpj: at.cnpj, marcaId: at.marcaId, segmentoId: at.segmentoId } }));
+    sessionStorage.setItem('cp_app_cat', JSON.stringify(ctx));   // para reabrir o mesmo catálogo se a tela for atualizada
   } catch (e) { }
   const html = await api('pagina', id);
   const volta = location.href.split('#')[0] + '#voltar';
-  const ponte = `<script>(${ponteCentral.toString()})(${JSON.stringify(window.CENTRAL.api)});<\/script>`;
+  const ponte = `<script>(${ponteCentral.toString()})(${JSON.stringify(window.CENTRAL.api)}, ${reabrir ? 'true' : 'false'});<\/script>`;
   let pag = String(html).split('%%BASE%%').join(volta);
   pag = /<head[^>]*>/i.test(pag) ? pag.replace(/<head[^>]*>/i, m => m + ponte) : ponte + pag;
-  history.pushState({ cat: id }, '', location.href.split('#')[0] + '#catalogo');
+  history[reabrir ? 'replaceState' : 'pushState']({ cat: id }, '', location.href.split('#')[0] + '#catalogo');
   document.open(); document.write(pag); document.close();
 }
 /* roda dentro da página do catálogo: faz google.script.run.withSuccessHandler(f).algo(args) virar chamada à Central */
-function ponteCentral(URL_API) {
+function ponteCentral(URL_API, REABRIR) {
   function chamar(fn, args, ok, falha) {
     var corpo = fn === 'api' ? { acao: args[0], args: args[1] || [] } : { acao: fn, args: args };
     fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) })
@@ -345,6 +346,36 @@ function ponteCentral(URL_API) {
   }
   window.google = { script: { run: corredor(null, null), host: { close: function () { }, setHeight: function () { } } } };
   window.addEventListener('popstate', function () { location.reload(); });
+  /* lembra o e-mail de cada CNPJ neste aparelho e preenche sozinho em "Clientes do atendimento".
+     Quando a tela é atualizada (puxar para baixo), confirma a janela sozinho e o pedido segue de onde estava. */
+  var EK = 'cp_app_emails';
+  function dig(v) { return String(v || '').replace(/\D/g, ''); }
+  function lidos() { try { return JSON.parse(localStorage.getItem(EK) || '{}') || {}; } catch (e) { return {}; } }
+  function emailOk(v) { return /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/.test(v); }
+  function linhas() { return Array.prototype.slice.call(document.querySelectorAll('#cliRows > *')).map(function (r) { return { cn: r.querySelector('.cn'), rz: r.querySelector('.rz'), em: r.querySelector('.em') }; }).filter(function (l) { return l.cn && l.em; }); }
+  document.addEventListener('click', function (e) {
+    if (!(e.target && e.target.closest && e.target.closest('#cliOk'))) return;
+    var m = lidos(), mudou = false;
+    linhas().forEach(function (l) { var c = dig(l.cn.value), v = l.em.value.trim().toLowerCase(); if (c.length === 14 && emailOk(v) && m[c] !== v) { m[c] = v; mudou = true; } });
+    if (mudou) try { localStorage.setItem(EK, JSON.stringify(m)); } catch (x) { }
+  }, true);
+  var auto = !!REABRIR, tentativas = 0;
+  function ver(ov) {
+    if (!ov.classList.contains('on')) return;
+    var m = lidos(), todas = linhas(), cheio = todas.length > 0;
+    todas.forEach(function (l) {
+      var c = dig(l.cn.value);
+      if (!l.em.value.trim() && m[c]) l.em.value = m[c];
+      if (!emailOk(l.em.value.trim()) || (l.rz && !l.rz.value.trim())) cheio = false;
+    });
+    if (auto && cheio) { auto = false; setTimeout(function () { var b = document.getElementById('cliOk'); if (b && ov.classList.contains('on')) b.click(); }, 150); }
+  }
+  var espera = setInterval(function () {
+    var ov = document.getElementById('ovCli');
+    if (ov) { clearInterval(espera); new MutationObserver(function () { ver(ov); }).observe(ov, { attributes: true, attributeFilter: ['class'] }); ver(ov); }
+    else if (++tentativas > 100) clearInterval(espera);
+  }, 200);
+  if (auto) setTimeout(function () { auto = false; }, 30000);
 }
 TELAS.catalogo = () => topo((at.ctx && at.ctx.marca ? at.ctx.marca.nome : 'Catálogo') + (at.ctx && at.ctx.colecao ? ' · ' + at.ctx.colecao.nome : ''), S.papel === 'cliente' ? 'home' : 'novo') + `<main class="main">
   ${at.ctx && at.ctx.motivo ? `<div class="card" style="border-color:var(--warn)"><b>Vai para aprovação</b><div class="mut small">${esc(at.ctx.motivo)}</div></div><div style="height:12px"></div>` : ''}
@@ -513,10 +544,16 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   }).catch(() => { });
 }
 tela = S ? 'home' : 'login';
-if (S && /#(voltar|catalogo)$/.test(location.hash)) {   // voltou do catálogo
+let reabrirCat = null;
+if (S && /#(voltar|catalogo)$/.test(location.hash)) {   // voltou do catálogo, ou atualizou a tela dentro dele
   try { const v = JSON.parse(sessionStorage.getItem('cp_app_volta') || 'null'); if (v) { at = v.at || {}; tela = v.tela || 'home'; } } catch (e) { }
-  history.replaceState(null, '', location.href.split('#')[0]);
+  if (/#catalogo$/.test(location.hash)) { try { reabrirCat = JSON.parse(sessionStorage.getItem('cp_app_cat') || 'null'); } catch (e) { } }
+  if (!reabrirCat) history.replaceState(null, '', location.href.split('#')[0]);
 }
-if (tela !== 'home' && tela !== 'login' && S) { carregar().then(render).catch(() => { tela = 'home'; render(); }); carregando('Carregando…'); }
+if (reabrirCat) {   // atualizou a tela dentro do catálogo: abre o mesmo catálogo de novo, o pedido volta do rascunho salvo
+  carregando('Abrindo o catálogo…');
+  abrirCatalogo(reabrirCat, true).catch(() => { history.replaceState(null, '', location.href.split('#')[0]); toast('Não foi possível reabrir o catálogo. Abra de novo pela coleção.'); render(); });
+}
+else if (tela !== 'home' && tela !== 'login' && S) { carregar().then(render).catch(() => { tela = 'home'; render(); }); carregando('Carregando…'); }
 else render();
 })();
