@@ -218,7 +218,7 @@ function inicio() {
 function pedidos() { return topo('Pedidos') + `<main class="main"><div class="empty">Histórico de pedidos: em construção.</div></main>`; }
 function clientes() {
   const cs = (D && D.clientes) || [];
-  return topo('Clientes') + `<main class="main"><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade"></div><div style="height:10px"></div>
+  return topo('Clientes') + `<main class="main"><button class="btn sec" data-novocli="1">+ Cadastrar cliente</button><div style="height:12px"></div><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade"></div><div style="height:10px"></div>
     <div class="list" id="cLista">${listaClientes(cs, '')}</div></main>`;
 }
 function listaClientes(cs, q) {
@@ -251,7 +251,7 @@ TELAS.novo = () => {
   const fx = segFixa(cli, m); if (fx && !at.segmentoId) at.segmentoId = fx.id;
   return topo('Novo atendimento', 'home') + `<main class="main">
     <span class="lbl" style="margin-top:0">1. Cliente <span class="small">(sem cliente vira orçamento)</span></span>
-    ${cli ? `<div class="card" style="display:flex;align-items:center;gap:10px"><span class="t" style="flex:1"><b>${esc(cli.fantasia || cli.razao)}</b><div class="mut small">${esc(fmtCnpj(cli.cnpj))} · ${esc(cli.cidade || '')}</div></span><button class="lnk" data-go="escolherCli">Trocar</button></div>`
+    ${cli ? `<div class="card" style="display:flex;align-items:center;gap:10px"><span class="t" style="flex:1"><b>${esc(cli.fantasia || cli.razao)}</b><div class="mut small">${esc(fmtCnpj(cli.cnpj))} · ${esc(cli.cidade || '')}</div></span><button class="lnk" data-editcli="${esc(cli.cnpj)}" style="margin-right:12px">Editar</button><button class="lnk" data-go="escolherCli">Trocar</button></div>`
       : `<button class="btn sec" data-go="escolherCli">Escolher cliente</button>`}
     <span class="lbl">2. Marca</span>
     <div class="brands">${ms.map(x => `<button class="brand${at.marcaId === x.id ? ' on' : ''}${x.liberadaRep ? '' : ' off'}" data-pick="${esc(x.id)}">${esc(x.nome)}<small>${x.tipo === 'Link' ? 'abre o portal ↗' : x.liberadaRep ? (cli && cli.lib && !cli.lib[x.id] ? 'vai p/ aprovação' : 'liberada') : 'vai p/ aprovação'}</small></button>`).join('')}</div>
@@ -272,7 +272,7 @@ function segFixa(cli, m) {
 POS.novo = () => {
   const cli = (D.clientes || []).find(c => c.cnpj === at.cnpj), m = (D.marcas || []).find(x => x.id === at.marcaId), f = segFixa(cli, m);
   if (f && !at.segmentoId) at.segmentoId = f.id; const s = document.getElementById('nSeg'); if (s) { at.segmentoId = at.segmentoId || s.value; s.onchange = () => { at.segmentoId = s.value; }; } };
-TELAS.escolherCli = () => topo('Escolher cliente', 'novo') + `<main class="main"><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade" autofocus></div><div style="height:10px"></div><div class="list" id="cLista">${listaClientes(D.clientes || [], '')}</div></main>`;
+TELAS.escolherCli = () => topo('Escolher cliente', 'novo') + `<main class="main"><button class="btn sec" data-novocli="1">+ Cadastrar cliente</button><div style="height:12px"></div><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade" autofocus></div><div style="height:10px"></div><div class="list" id="cLista">${listaClientes(D.clientes || [], '')}</div></main>`;
 POS.escolherCli = POS.home;
 async function abrirColecao(colId) {
   const m = (D.marcas || []).find(x => x.id === at.marcaId);
@@ -373,6 +373,103 @@ async function abrirCliente(m, col) {
   } catch (e) { render(); toast(e.message); }
 }
 
+/* ---------- cadastro do cliente pelo representante (completo, como o do master) ---------- */
+const EXTRA = [['endereco', 'Endereço'], ['numero', 'Número'], ['complemento', 'Complemento'], ['bairro', 'Bairro'], ['cep', 'CEP'], ['uf', 'UF'], ['ie', 'Inscrição estadual (preencher à mão)'], ['telefone', 'Telefone'], ['emailEmp', 'E-mail da empresa'], ['situacaoRF', 'Situação cadastral (Receita)'], ['socios', 'Sócios']];
+let cf = null; // { orig, volta, d: {cnpj,razao,fantasia,cidade,grupo,extra,lib}, pend, msg, busca }
+function abrirCliForm(c, volta) {
+  cf = { orig: c ? c.cnpj : null, volta: volta || tela, pend: c && c.libPend || {}, msg: '', busca: '',
+    d: { cnpj: c ? c.cnpj : '', razao: c ? c.razao : '', fantasia: c ? c.fantasia : '', cidade: c ? c.cidade : '', grupo: c ? (c.grupo || '') : '',
+      extra: Object.assign({}, c && c.extra || {}), lib: Object.assign({}, c ? c.lib : {}) } };
+  if (c) Object.keys(cf.pend).forEach(k => { if (!(k in cf.d.lib)) cf.d.lib[k] = cf.pend[k].seg || ''; });
+  if (!c && at.marcaId) cf.d.lib[at.marcaId] = '';
+  tela = 'cliForm'; render();
+}
+function lerForm() {
+  if (!cf) return; const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+  Object.assign(cf.d, { cnpj: cf.orig || v('fCnpj'), razao: v('fRazao'), fantasia: v('fFant'), cidade: v('fCid'), grupo: v('fGrupo') });
+  EXTRA.forEach(([k]) => { cf.d.extra[k] = v('fx_' + k); });
+  const lib = {}; document.querySelectorAll('[data-libm]').forEach(r => { const cb = r.querySelector('input'), sel = r.querySelector('select'); if (cb.checked) lib[r.dataset.libm] = sel ? sel.value : ''; });
+  cf.d.lib = lib;
+}
+TELAS.cliForm = () => {
+  const d = cf.d, ms = D.marcas || [], grupos = [...new Set((D.clientes || []).map(x => x.grupo).filter(Boolean))];
+  const direto = D.cadastraDireto || D.podeAprovarCad;
+  const campo = (id, t, val, extra) => `<label class="lbl" for="${id}">${t}</label><input class="inp" id="${id}" value="${esc(val)}"${extra || ''}>`;
+  return topo(cf.orig ? 'Editar cliente' : 'Cadastrar cliente', cf.volta) + `<main class="main">
+    <p class="mut small" style="margin:0 0 4px">${direto ? (cf.orig ? 'As mudanças valem na hora.' : 'O cliente já entra cadastrado e liberado nas marcas marcadas.') : 'O cadastro fica sujeito a aprovação. Você já pode atender o cliente.'}</p>
+    <label class="lbl" for="fCnpj">CNPJ</label>
+    <div style="display:flex;gap:8px"><input class="inp" id="fCnpj" inputmode="numeric" placeholder="00.000.000/0000-00" value="${esc(fmtCnpj(d.cnpj))}" style="flex:1;min-width:0"${cf.orig ? ' readonly style="flex:1;min-width:0;background:#f1efeb"' : ''}>${cf.orig ? '' : '<button class="btn sec" id="bBusca" type="button" style="width:auto;flex:none;padding:0 14px">Buscar</button>'}</div>
+    ${cf.busca ? `<div class="mut small" style="margin-top:6px">${cf.busca}</div>` : ''}
+    ${campo('fRazao', 'Razão social', d.razao)}${campo('fFant', 'Nome fantasia', d.fantasia)}${campo('fCid', 'Cidade / UF', d.cidade)}
+    ${campo('fGrupo', 'Grupo / rede (opcional)', d.grupo, ' list="dlG"')}<datalist id="dlG">${grupos.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+    <details class="card" style="margin-top:14px"${cf.orig ? '' : ' open'}><summary style="font-weight:700;cursor:pointer">Endereço, contato e sócios</summary>
+      ${EXTRA.map(([k, t]) => k === 'socios' ? `<label class="lbl" for="fx_${k}">${t}</label><textarea class="inp" id="fx_${k}" rows="3">${esc(d.extra[k] || '')}</textarea>` : campo('fx_' + k, t, d.extra[k] || '', k === 'situacaoRF' ? ' readonly' : '')).join('')}
+    </details>
+    <span class="lbl" style="margin-top:18px">Marcas liberadas</span>
+    <div class="list">${ms.map(m => { const on = Object.prototype.hasOwnProperty.call(d.lib, m.id), segs = (m.segmentos || []);
+      return `<div class="item libr" data-libm="${esc(m.id)}" style="flex-wrap:wrap;gap:8px"><label style="display:flex;align-items:center;gap:10px;flex:1;min-width:140px;font-weight:700"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--red)"${on ? ' checked' : ''}> ${esc(m.nome)}${cf.pend[m.id] ? ' <span class="chip w">em aprovação</span>' : ''}</label>
+        ${segs.length ? `<select class="inp" style="width:auto;min-width:150px;padding:9px 10px"${on ? '' : ' disabled'}><option value="">Segmentação…</option>${segs.map(sg => `<option value="${esc(sg.id)}"${d.lib[m.id] === sg.id ? ' selected' : ''}>${esc(sg.nome)}</option>`).join('')}</select>` : '<span class="mut small">sem segmentação</span>'}</div>`; }).join('')}</div>
+    ${cf.msg ? `<div class="err">${esc(cf.msg)}</div>` : ''}
+    <div style="height:16px"></div><button class="btn" id="bSalvaCli">${cf.orig ? 'Salvar cliente' : 'Cadastrar cliente'}</button>
+    <div style="height:24px"></div></main>`;
+};
+POS.cliForm = () => {
+  const c = document.getElementById('fCnpj');
+  if (c && !cf.orig) c.addEventListener('input', () => { c.value = fmtCnpj(c.value); if (dig(c.value).length === 14 && !document.getElementById('fRazao').value) buscarCnpj(); });
+  const bb = document.getElementById('bBusca'); if (bb) bb.onclick = buscarCnpj;
+  document.querySelectorAll('[data-libm]').forEach(r => { const cb = r.querySelector('input'), sel = r.querySelector('select'); if (sel) cb.onchange = () => { sel.disabled = !cb.checked; if (cb.checked && !sel.value) sel.focus(); }; });
+  document.getElementById('bSalvaCli').onclick = salvarCliForm;
+};
+async function salvarCliForm() {
+  lerForm();
+  const falta = (D.marcas || []).find(m => Object.prototype.hasOwnProperty.call(cf.d.lib, m.id) && (m.segmentos || []).length && !cf.d.lib[m.id]);
+  if (falta) { cf.msg = 'Escolha a segmentação de ' + falta.nome + '.'; return render(); }
+  const b = document.getElementById('bSalvaCli'); b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const r = await api(cf.orig ? 'editarClienteRep' : 'cadastrarClienteRep', S.token, cf.d);
+    D = await api('dadosRep', S.token);
+    const novo = !cf.orig, volta = cf.volta; cf = null;
+    at.cnpj = r.cliente.cnpj; at.segmentoId = '';
+    tela = novo || volta === 'novo' ? 'novo' : volta; render();
+    toast(novo ? (r.aprovado ? 'Cliente cadastrado' : 'Cliente cadastrado. Aguardando aprovação.') : (r.aprovado || !r.pedidos ? 'Cliente salvo' : 'Cliente salvo. Mudança de marca aguardando aprovação.'));
+  } catch (e) { cf.msg = e.message; render(); }
+}
+function lerCnpj(fonte, j) {
+  const titulo = s => String(s || '').toLowerCase().replace(/(^|[\s\/-])(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
+  const cep = v => { const d = dig(v); return d.length === 8 ? d.slice(0, 5) + '-' + d.slice(5) : v || ''; };
+  if (fonte === 'cnpja') { const a = j.address || {}, co = j.company || {};
+    return { razao: co.name || '', fantasia: j.alias || '', cidade: a.city ? titulo(a.city) + (a.state ? '/' + a.state : '') : '',
+      extra: { endereco: a.street || '', numero: a.number || '', complemento: a.details || '', bairro: a.district || '', cep: cep(a.zip), uf: a.state || '',
+        telefone: (j.phones || []).map(p => '(' + p.area + ') ' + p.number).join(' / '), emailEmp: ((j.emails || [])[0] || {}).address || '', situacaoRF: (j.status || {}).text || '',
+        socios: (co.members || []).map(m => ((m.person || {}).name || '') + (m.role && m.role.text ? ' (' + m.role.text + ')' : '')).filter(Boolean).join('\n') } }; }
+  return { razao: j.razao_social || '', fantasia: j.nome_fantasia || '', cidade: j.municipio ? titulo(j.municipio) + (j.uf ? '/' + j.uf : '') : '',
+    extra: { endereco: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(' '), numero: j.numero || '', complemento: j.complemento || '', bairro: j.bairro || '', cep: cep(j.cep), uf: j.uf || '',
+      telefone: [j.ddd_telefone_1, j.ddd_telefone_2].filter(Boolean).map(t => { const d = dig(t); return d.length >= 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : t; }).join(' / '), emailEmp: j.email || '', situacaoRF: j.descricao_situacao_cadastral || '',
+      socios: (j.qsa || []).map(x => (x.nome_socio || '') + (x.qualificacao_socio ? ' (' + x.qualificacao_socio + ')' : '')).filter(Boolean).join('\n') } };
+}
+async function buscarCnpj() {
+  lerForm(); const d = dig(cf.d.cnpj);
+  if (d.length !== 14) { cf.busca = 'Digite os 14 números do CNPJ.'; return render(); }
+  cf.busca = 'Consultando a Receita Federal…'; render();
+  try {
+    let r;
+    try { r = await api('consultarCnpj', S.token, d); }
+    catch (e) {
+      if (!/CONSULTA_NO_NAVEGADOR/.test(e.message)) throw e;
+      for (const [f, u] of [['cnpja', 'https://open.cnpja.com/office/' + d], ['brasilapi', 'https://brasilapi.com.br/api/cnpj/v1/' + d]]) {
+        try { const x = await fetch(u, { headers: { Accept: 'application/json' } }); if (x.status === 404) throw Object.assign(new Error('CNPJ não encontrado na Receita Federal.'), { fim: true }); if (x.ok) { r = { fonte: f, dados: await x.json() }; break; } } catch (z) { if (z.fim) throw z; }
+      }
+      if (!r) throw new Error('A consulta de CNPJ não respondeu. Preencha à mão.');
+    }
+    const x = lerCnpj(r.fonte, r.dados);
+    if (x.razao) cf.d.razao = x.razao.toUpperCase(); if (x.fantasia || !cf.d.fantasia) cf.d.fantasia = x.fantasia || x.razao; if (x.cidade) cf.d.cidade = x.cidade;
+    const ie = cf.d.extra.ie; Object.entries(x.extra).forEach(([k, v]) => { if (v) cf.d.extra[k] = v; }); cf.d.extra.ie = ie;
+    const sit = (x.extra.situacaoRF || '').toLowerCase();
+    cf.busca = sit && !/ativ/.test(sit) ? `<b style="color:#8a0004">Atenção: situação na Receita "${esc(x.extra.situacaoRF)}".</b> Confira antes de cadastrar.` : 'Dados preenchidos pela Receita Federal. Confira e preencha a inscrição estadual.';
+  } catch (e) { cf.busca = `<span style="color:#8a0004">${esc(e.message)}</span>`; }
+  render();
+}
+
 /* ---------- trocar senha ---------- */
 let senhaMsg = '';
 TELAS.senha = () => topo('Trocar senha', 'home') + `<main class="main"><form id="fSenha">
@@ -388,6 +485,8 @@ POS.senha = () => document.getElementById('fSenha').addEventListener('submit', a
 /* ---------- cliques ---------- */
 $app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.novocli) return abrirCliForm(null, tela === 'escolherCli' ? 'escolherCli' : 'home');
+  if (b.dataset.editcli) return abrirCliForm((D.clientes || []).find(c => c.cnpj === b.dataset.editcli), tela);
   if (b.dataset.tipo) { loginTipo = b.dataset.tipo; loginMsg = ''; return render(); }
   if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
   if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaCodigo = false; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
