@@ -81,7 +81,7 @@ const POS = {};
 TELAS.login = () => `
   <main class="main" style="padding-bottom:40px">
     ${LOGO}
-    <div class="hello"><h1>Central de Pedidos</h1><h1>Collab Paradise</h1><p>Conectando as melhores marcas com o seu negócio.</p></div>
+    <div class="hello"><h1>Collab Paradise</h1><h1>Pedidos</h1><p>Conectando as melhores marcas com o seu negócio.</p></div>
     ${loginTipo === 'master' ? `
       <div class="card"><b>Acesso master</b>
         <form id="fLogin"><label class="lbl" for="lSenha">Senha master</label><input class="inp" id="lSenha" type="password" autocomplete="current-password" required>
