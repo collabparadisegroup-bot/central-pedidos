@@ -248,17 +248,30 @@ TELAS.novo = () => {
   const cli = (D.clientes || []).find(c => c.cnpj === at.cnpj);
   const ms = (D.marcas || []);
   const m = ms.find(x => x.id === at.marcaId);
+  const fx = segFixa(cli, m); if (fx && !at.segmentoId) at.segmentoId = fx.id;
   return topo('Novo atendimento', 'home') + `<main class="main">
     <span class="lbl" style="margin-top:0">1. Cliente <span class="small">(sem cliente vira orçamento)</span></span>
     ${cli ? `<div class="card" style="display:flex;align-items:center;gap:10px"><span class="t" style="flex:1"><b>${esc(cli.fantasia || cli.razao)}</b><div class="mut small">${esc(fmtCnpj(cli.cnpj))} · ${esc(cli.cidade || '')}</div></span><button class="lnk" data-go="escolherCli">Trocar</button></div>`
       : `<button class="btn sec" data-go="escolherCli">Escolher cliente</button>`}
     <span class="lbl">2. Marca</span>
     <div class="brands">${ms.map(x => `<button class="brand${at.marcaId === x.id ? ' on' : ''}${x.liberadaRep ? '' : ' off'}" data-pick="${esc(x.id)}">${esc(x.nome)}<small>${x.tipo === 'Link' ? 'abre o portal ↗' : x.liberadaRep ? (cli && cli.lib && !cli.lib[x.id] ? 'vai p/ aprovação' : 'liberada') : 'vai p/ aprovação'}</small></button>`).join('')}</div>
-    ${m && (m.segmentos || []).length > 1 ? `<label class="lbl" for="nSeg">Segmentação</label><select class="inp" id="nSeg">${m.segmentos.map(s => `<option value="${esc(s.id)}"${at.segmentoId === s.id ? ' selected' : ''}>${esc(s.nome)}</option>`).join('')}</select>` : ''}
+    ${m && segFixa(cli, m) && (m.segmentos || []).length > 1 ? `<span class="lbl">Segmentação</span><div class="brands">${m.segmentos.map(s => { const cad = s.id === segFixa(cli, m).id;
+        return `<button class="brand${at.segmentoId === s.id ? ' on' : ''}" data-seg="${esc(s.id)}" style="min-height:62px;font-size:17px">${esc(s.nome)}<small${cad ? ' style="color:#1f7a3a;font-weight:700"' : ''}>${cad ? '✓ cadastrada do cliente' : 'vai p/ aprovação'}</small></button>`; }).join('')}</div>
+      ${at.segmentoId && at.segmentoId !== segFixa(cli, m).id ? `<div class="card" style="border-color:var(--warn);margin-top:10px"><b>Segmentação diferente da cadastrada</b><div class="mut small">O pedido vai para aprovação.</div></div>` : ''}`
+      : m && segFixa(cli, m) ? `<span class="lbl">Segmentação</span><div class="card" style="padding:12px 14px"><b>${esc(segFixa(cli, m).nome)}</b> <span class="mut small">· cadastrada do cliente</span></div>`
+      : m && (m.segmentos || []).length > 1 ? `<label class="lbl" for="nSeg">Segmentação</label><select class="inp" id="nSeg">${m.segmentos.map(s => `<option value="${esc(s.id)}"${at.segmentoId === s.id ? ' selected' : ''}>${esc(s.nome)}</option>`).join('')}</select>` : ''}
     ${m && (m.colecoes || []).length ? `<span class="lbl">3. Pedido</span><div class="list">${m.colecoes.map(c => `<button class="item" data-col="${esc(c.id)}"><span class="t"><b>${esc(c.nome)}</b><span class="s">${esc(c.tipo || '')}${c.categoria ? ' · ' + esc(c.categoria) : ''}</span></span><span class="arr">›</span></button>`).join('')}</div>` : ''}
   </main>`;
 };
-POS.novo = () => { const s = document.getElementById('nSeg'); if (s) { at.segmentoId = at.segmentoId || s.value; s.onchange = () => { at.segmentoId = s.value; }; } };
+/* cliente já liberado na marca: a segmentação é a do cadastro e não pode ser trocada no atendimento */
+function segFixa(cli, m) {
+  if (!cli || !m || !cli.lib || !Object.prototype.hasOwnProperty.call(cli.lib, m.id)) return null;
+  const sid = cli.lib[m.id]; if (!sid) return null;
+  return (m.segmentos || []).find(s => s.id === sid) || { id: sid, nome: (cli.libNome && cli.libNome[m.id]) || sid };
+}
+POS.novo = () => {
+  const cli = (D.clientes || []).find(c => c.cnpj === at.cnpj), m = (D.marcas || []).find(x => x.id === at.marcaId), f = segFixa(cli, m);
+  if (f && !at.segmentoId) at.segmentoId = f.id; const s = document.getElementById('nSeg'); if (s) { at.segmentoId = at.segmentoId || s.value; s.onchange = () => { at.segmentoId = s.value; }; } };
 TELAS.escolherCli = () => topo('Escolher cliente', 'novo') + `<main class="main"><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade" autofocus></div><div style="height:10px"></div><div class="list" id="cLista">${listaClientes(D.clientes || [], '')}</div></main>`;
 POS.escolherCli = POS.home;
 async function abrirColecao(colId) {
@@ -378,7 +391,8 @@ $app.addEventListener('click', ev => {
   if (b.dataset.tipo) { loginTipo = b.dataset.tipo; loginMsg = ''; return render(); }
   if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
   if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaCodigo = false; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
-  if (b.dataset.cli) { at.cnpj = b.dataset.cli; if (tela === 'escolherCli' || tela === 'home') { tela = 'novo'; return render(); } }
+  if (b.dataset.cli) { at.cnpj = b.dataset.cli; at.segmentoId = '';if (tela === 'escolherCli' || tela === 'home') { tela = 'novo'; return render(); } }
+  if (b.dataset.seg) { at.segmentoId = b.dataset.seg; return render(); }
   if (b.dataset.pick) { at.marcaId = b.dataset.pick; at.segmentoId = ''; return render(); }
   if (b.dataset.col) return abrirColecao(b.dataset.col);
   if (b.dataset.marca) { // cliente escolhe a marca
