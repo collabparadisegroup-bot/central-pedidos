@@ -1,0 +1,314 @@
+/* Central de Pedidos Collab Paradise · app (PWA)
+   Fala com a mesma Central do Apps Script (doPost -> api), então o login e os dados são os mesmos do computador. */
+(function () {
+'use strict';
+
+/* ---------- utilidades ---------- */
+const $app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dig = s => String(s || '').replace(/\D/g, '');
+const fmtCnpj = v => { const d = dig(v).slice(0, 14); return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2'); };
+const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('cp_' + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('cp_' + k, JSON.stringify(v)); } catch (e) { } },
+  del(k) { try { localStorage.removeItem('cp_' + k); } catch (e) { } }
+};
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 2600); }
+
+/* ---------- conversa com a Central ---------- */
+async function api(acao, ...args) {
+  let res;
+  try {
+    // text/plain evita a checagem extra do navegador (CORS) e o Apps Script aceita normalmente
+    res = await fetch(window.CENTRAL.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, args }), redirect: 'follow' });
+  } catch (e) { throw new Error('Sem conexão com a internet. Confira e tente de novo.'); }
+  let r;
+  try { r = await res.json(); } catch (e) { throw new Error('A Central não respondeu como esperado. Tente de novo em instantes.'); }
+  if (!r.ok) {
+    if (/sessão expirou|entre de novo/i.test(r.erro || '')) { sair(true); }
+    throw new Error(r.erro || 'Erro inesperado.');
+  }
+  return r.dados;
+}
+
+/* ---------- estado ---------- */
+let S = store.get('sessao') || null;      // { token, papel, nome, ... }
+let D = null;                             // dados da tela (dadosRep / dadosCliente)
+let tela = 'login', aba = 'inicio';
+let at = {};                              // atendimento em montagem: { cnpj, marcaId, colecaoId, segmentoId }
+
+function salvarSessao(r) {
+  const nome = r.papel === 'cliente' ? (r.cliente.fantasia || r.cliente.razao) : r.papel === 'rep' ? r.rep.nome : r.papel === 'backoffice' ? r.bo.nome : 'Master';
+  S = { token: r.token, papel: r.papel, nome };
+  store.set('sessao', S);
+  if (r.papel === 'cliente') D = { cliente: r.cliente, marcas: r.marcas, grupo: r.grupo, reps: r.reps };
+}
+function sair(expirou) {
+  if (S && !expirou) api('sair', S.token).catch(() => { });
+  S = null; D = null; store.del('sessao');
+  tela = 'login'; render();
+  if (expirou) toast('Sua sessão expirou. Entre de novo.');
+}
+
+/* ---------- desenho das telas ---------- */
+const LOGO = `<svg class="logo" viewBox="0 0 64 64" aria-label="Collab Paradise"><path d="M14 58V22a18 18 0 1 1 18 18h-6" fill="none" stroke="#ad0005" stroke-width="9"/><path d="M24 56V24a8 8 0 1 1 8 8" fill="none" stroke="#141414" stroke-width="6"/><rect x="10" y="54" width="10" height="8" fill="#141414"/></svg>`;
+const ICON = {
+  inicio: '<svg viewBox="0 0 20 20"><path d="M3 9l7-6 7 6v8H3z" fill="currentColor"/></svg>',
+  pedidos: '<svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 8h6M7 12h4" stroke="currentColor" stroke-width="2"/></svg>',
+  clientes: '<svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 17c1-3 3-4 5-4s4 1 5 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  conta: '<svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 18c1-4 4-5 6.5-5s5.5 1 6.5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+};
+function tabbar() {
+  const tabs = S.papel === 'cliente' ? ['inicio', 'pedidos', 'conta'] : ['inicio', 'pedidos', 'clientes', 'conta'];
+  const nomes = { inicio: S.papel === 'master' ? 'Painel' : 'Início', pedidos: 'Pedidos', clientes: 'Clientes', conta: 'Conta' };
+  return `<nav class="tabbar"><div>${tabs.map(t => `<button data-tab="${t}" class="${aba === t ? 'on' : ''}">${ICON[t]}${nomes[t]}</button>`).join('')}</div></nav>`;
+}
+function topo(titulo, voltar) {
+  return `<header class="top">${voltar ? `<button class="back" data-go="${voltar}" aria-label="Voltar">‹</button>` : ''}<h2>${esc(titulo)}</h2>${!voltar && S ? `<button class="av" data-tab="conta" aria-label="Conta">${esc(iniciais(S.nome))}</button>` : ''}</header>`;
+}
+function render() {
+  const f = TELAS[tela] || TELAS.login;
+  $app.innerHTML = f();
+  window.scrollTo(0, 0);
+  const pos = POS[tela]; if (pos) pos();
+}
+
+/* ---------- 1. login ---------- */
+let loginTipo = store.get('ultimoTipo') || 'cliente', loginMsg = '';
+const TELAS = {};
+const POS = {};
+TELAS.login = () => `
+  <main class="main" style="padding-bottom:40px">
+    ${LOGO}
+    <div class="hello"><h1>Central de Pedidos</h1><h1>Collab Paradise</h1><p>Conectando as melhores marcas com o seu negócio.</p></div>
+    ${loginTipo === 'master' ? `
+      <div class="card"><b>Acesso master</b>
+        <form id="fLogin"><label class="lbl" for="lSenha">Senha master</label><input class="inp" id="lSenha" type="password" autocomplete="current-password" required>
+        <div style="height:14px"></div><button class="btn" type="submit">Entrar</button></form>
+        <button class="lnk" data-tipo="cliente">← Voltar</button>
+      </div>` : `
+      <div class="seg" role="tablist"><button data-tipo="cliente" class="${loginTipo === 'cliente' ? 'on' : ''}">Sou cliente</button><button data-tipo="rep" class="${loginTipo === 'rep' ? 'on' : ''}">Sou representante</button></div>
+      <form id="fLogin">
+        ${loginTipo === 'cliente'
+          ? `<label class="lbl" for="lLogin">CNPJ da loja</label><input class="inp" id="lLogin" inputmode="numeric" autocomplete="username" placeholder="00.000.000/0000-00" value="${esc(fmtCnpj(store.get('ultimoCnpj') || ''))}" required>`
+          : `<label class="lbl" for="lLogin">E-mail</label><input class="inp" id="lLogin" type="email" inputmode="email" autocomplete="username" placeholder="seu@email.com.br" value="${esc(store.get('ultimoEmail') || '')}" required>`}
+        <label class="lbl" for="lSenha">Senha</label><input class="inp" id="lSenha" type="password" autocomplete="current-password" required>
+        <div style="display:flex;justify-content:flex-end"><button class="lnk" type="button" id="bEsqueci">Esqueci a senha</button></div>
+        <button class="btn" type="submit">Entrar</button>
+      </form>
+      <p class="mut small" style="text-align:center;margin-top:14px">${loginTipo === 'cliente' ? 'Primeiro acesso? Use os 6 primeiros números do CNPJ como senha e crie a sua.' : 'O backoffice também entra por aqui.'}</p>`}
+    ${loginMsg ? `<div class="err">${esc(loginMsg)}</div>` : ''}
+    ${loginTipo !== 'master' ? `<p style="text-align:center;margin-top:28px"><button class="lnk mut" style="color:var(--mut);font-weight:500" data-tipo="master">Acesso master</button></p>` : ''}
+  </main>`;
+POS.login = () => {
+  const l = document.getElementById('lLogin');
+  if (l && loginTipo === 'cliente') l.addEventListener('input', () => { l.value = fmtCnpj(l.value); });
+  document.getElementById('fLogin').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const btn = ev.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Entrando…';
+    const senha = document.getElementById('lSenha').value;
+    try {
+      let r;
+      if (loginTipo === 'master') r = await api('loginMaster', senha);
+      else if (loginTipo === 'cliente') { store.set('ultimoCnpj', dig(l.value)); r = await api('loginCliente', l.value, senha); }
+      else { store.set('ultimoEmail', l.value.trim()); r = await api('loginRep', l.value.trim(), senha); }
+      store.set('ultimoTipo', loginTipo === 'master' ? 'cliente' : loginTipo);
+      loginMsg = '';
+      if (r.trocarSenha) { troca = r; tela = 'troca'; return render(); }
+      salvarSessao(r);
+      if (r.sugerirTroca) toast('Dica: troque a senha inicial em Conta.');
+      aba = 'inicio'; tela = 'home'; render();
+    } catch (e) { loginMsg = e.message; render(); }
+  });
+  const be = document.getElementById('bEsqueci');
+  if (be) be.addEventListener('click', () => { esq = { login: l.value, etapa: 1 }; tela = 'esqueci'; render(); });
+};
+
+/* ---------- 1b. primeiro acesso (troca obrigatória) ---------- */
+let troca = null, trocaMsg = '', trocaCodigo = false;
+TELAS.troca = () => `
+  ${topo('Primeiro acesso', 'login')}
+  <main class="main">
+    <p>Olá, <b>${esc(troca.nome)}</b>. Crie sua senha e confirme um e-mail para recuperar o acesso quando precisar.</p>
+    <form id="fTroca">
+      <label class="lbl" for="tEmail">E-mail para recuperação</label><input class="inp" id="tEmail" type="email" inputmode="email" value="${esc(troca.email || '')}" required>
+      <label class="lbl" for="tTel">Telefone / WhatsApp (com DDD)</label><input class="inp" id="tTel" inputmode="tel" value="${esc(troca.tel || '')}">
+      <label class="lbl" for="tSenha">Nova senha</label><input class="inp" id="tSenha" type="password" autocomplete="new-password" required>
+      ${trocaCodigo ? `<label class="lbl" for="tCod">Código que chegou no e-mail</label><input class="inp" id="tCod" inputmode="numeric" autocomplete="one-time-code" required>` : ''}
+      <div style="height:16px"></div>
+      <button class="btn" type="submit">${trocaCodigo ? 'Salvar e entrar' : 'Enviar código para o e-mail'}</button>
+    </form>
+    ${trocaMsg ? `<div class="${trocaCodigo && !/erro|inválid|incorret/i.test(trocaMsg) ? 'ok' : 'err'}">${esc(trocaMsg)}</div>` : ''}
+  </main>`;
+POS.troca = () => document.getElementById('fTroca').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const btn = ev.target.querySelector('button'); btn.disabled = true;
+  try {
+    if (!trocaCodigo) { await api('enviarCodigo', troca.tokenTroca, v('tEmail')); trocaCodigo = true; trocaMsg = 'Enviamos um código para ' + v('tEmail') + '.'; troca.email = v('tEmail'); troca.tel = v('tTel'); return render(); }
+    const r = await api('definirSenha', troca.tokenTroca, { email: v('tEmail'), tel: v('tTel'), senha: document.getElementById('tSenha').value, codigo: v('tCod') });
+    troca = null; trocaCodigo = false; trocaMsg = '';
+    salvarSessao(r); aba = 'inicio'; tela = 'home'; render(); toast('Senha criada. Bem-vindo!');
+  } catch (e) { trocaMsg = e.message; render(); }
+});
+
+/* ---------- 1c. esqueci a senha ---------- */
+let esq = { login: '', etapa: 1 }, esqMsg = '';
+TELAS.esqueci = () => `
+  ${topo('Esqueci a senha', 'login')}
+  <main class="main">
+    <form id="fEsq">
+      <label class="lbl" for="eLogin">CNPJ ou e-mail de acesso</label><input class="inp" id="eLogin" value="${esc(esq.login)}" required ${esq.etapa === 2 ? 'readonly' : ''}>
+      ${esq.etapa === 2 ? `<label class="lbl" for="eCod">Código que chegou no e-mail</label><input class="inp" id="eCod" inputmode="numeric" autocomplete="one-time-code" required>
+        <label class="lbl" for="eSenha">Nova senha</label><input class="inp" id="eSenha" type="password" autocomplete="new-password" required>` : ''}
+      <div style="height:16px"></div>
+      <button class="btn" type="submit">${esq.etapa === 1 ? 'Enviar código' : 'Salvar nova senha'}</button>
+    </form>
+    ${esqMsg ? `<div class="${esq.etapa === 2 && esq.enviado ? 'ok' : 'err'}">${esc(esqMsg)}</div>` : ''}
+  </main>`;
+POS.esqueci = () => document.getElementById('fEsq').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector('button'); btn.disabled = true;
+  try {
+    if (esq.etapa === 1) {
+      esq.login = document.getElementById('eLogin').value.trim();
+      const r = await api('esqueciSenha', esq.login);
+      esq.etapa = 2; esq.enviado = true; esqMsg = 'Enviamos um código para ' + ((r && (r.email || r.para)) || 'o seu e-mail de recuperação') + '.';
+      return render();
+    }
+    const r = await api('recuperarSenha', esq.login, document.getElementById('eCod').value.trim(), document.getElementById('eSenha').value);
+    esq = { login: '', etapa: 1 }; esqMsg = '';
+    salvarSessao(r); aba = 'inicio'; tela = 'home'; render(); toast('Senha trocada.');
+  } catch (e) { esq.enviado = false; esqMsg = e.message; render(); }
+});
+
+/* ---------- 2. início ---------- */
+async function carregar() {
+  if (S.papel === 'cliente') D = await api('dadosCliente', S.token);
+  else if (S.papel === 'master') D = await api('dadosMaster', S.token);
+  else D = await api('dadosRep', S.token);
+}
+TELAS.home = () => {
+  if (!D) { carregar().then(render).catch(e => { $app.innerHTML = topo('Início') + `<main class="main"><div class="err">${esc(e.message)}</div><div style="height:12px"></div><button class="btn sec" id="bTenta">Tentar de novo</button></main>`; document.getElementById('bTenta').onclick = render; }); return topo('Olá, ' + (S.nome || '').split(' ')[0]) + '<div class="spin"></div>' + tabbar(); }
+  const corpo = { inicio: inicio, pedidos: pedidos, clientes: clientes, conta: conta }[aba] || inicio;
+  return corpo() + tabbar();
+};
+function inicio() {
+  if (S.papel === 'master') return topo('Painel master') + `<main class="main">
+    <div class="list">${['Clientes', 'Representantes', 'Marcas e coleções', 'Grupos de lojas', 'Atender cliente', 'Aprovações', 'Estoques', 'Backoffice', 'Senhas e bloqueios'].map(x => `<button class="item"><span class="t"><b>${x}</b></span><span class="arr">›</span></button>`).join('')}</div>
+    <p class="mut small" style="margin-top:12px">Em construção: cada área abre igual à do computador.</p></main>`;
+  if (S.papel === 'cliente') {
+    const ms = (D.marcas || []);
+    return topo('Olá, ' + (S.nome || '')) + `<main class="main">
+      <div class="sec-t"><b>Suas marcas</b><span class="mut small">${esc(D.cliente.cidade || '')}</span></div>
+      ${ms.length ? `<div class="brands">${ms.map(m => `<button class="brand" data-marca="${esc(m.id)}">${esc(m.nome)}<small>${esc(m.segmento ? m.segmento.nome : (m.tipo === 'Link' ? 'abre o portal ↗' : 'liberada'))}</small></button>`).join('')}</div>`
+        : `<div class="empty">Nenhuma marca liberada ainda. Fale com o seu representante.</div>`}
+      ${(D.grupo || []).length > 1 ? `<div class="sec-t"><b>Lojas do grupo</b><span class="mut small">${D.grupo.length} lojas</span></div><div class="list">${D.grupo.map(l => `<div class="item"><span class="t"><b>${esc(l.fantasia || l.razao)}</b><span class="s">${esc(fmtCnpj(l.cnpj))} · ${esc(l.cidade || '')}</span></span></div>`).join('')}</div>` : ''}
+    </main>`;
+  }
+  return topo('Olá, ' + (S.nome || '').split(' ')[0]) + `<main class="main">
+    <button class="btn" data-go="novo">+ Novo atendimento</button>
+    <div class="sec-t"><b>Continuar de onde parou</b><span class="mut small">salvo sozinho</span></div>
+    <div class="empty small">Os pedidos em andamento vão aparecer aqui.</div>
+    ${D.podeAprovarCad && D.pendentes ? `<div class="card" style="border-color:var(--red)"><b>${D.pendentes} cadastro(s) para aprovar</b></div>` : ''}
+  </main>`;
+}
+function pedidos() { return topo('Pedidos') + `<main class="main"><div class="empty">Histórico de pedidos: em construção.</div></main>`; }
+function clientes() {
+  const cs = (D && D.clientes) || [];
+  return topo('Clientes') + `<main class="main"><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade"></div><div style="height:10px"></div>
+    <div class="list" id="cLista">${listaClientes(cs, '')}</div></main>`;
+}
+function listaClientes(cs, q) {
+  const t = q.toLowerCase(), d = dig(q);
+  const f = cs.filter(c => !q || (c.fantasia + ' ' + c.razao + ' ' + c.cidade).toLowerCase().includes(t) || (d && dig(c.cnpj).includes(d))).slice(0, 60);
+  return f.length ? f.map(c => `<button class="item${at.cnpj === c.cnpj ? ' sel' : ''}" data-cli="${esc(c.cnpj)}"><span class="sq">${esc(iniciais(c.fantasia || c.razao))}</span><span class="t"><b>${esc(c.fantasia || c.razao)}</b><span class="s">${esc(fmtCnpj(c.cnpj))} · ${esc(c.cidade || '')}</span></span>${c.pendente ? '<span class="chip w">em aprovação</span>' : ''}</button>`).join('')
+    : `<div class="empty small">Nenhum cliente encontrado.</div>`;
+}
+function conta() {
+  return topo('Conta') + `<main class="main">
+    <div class="card"><b>${esc(S.nome)}</b><div class="mut small">${{ cliente: 'Cliente', rep: 'Representante', backoffice: 'Backoffice', master: 'Master' }[S.papel]}</div></div>
+    <div style="height:14px"></div>
+    ${S.papel !== 'master' ? `<button class="btn sec" data-go="senha">Trocar senha</button><div style="height:10px"></div>` : ''}
+    <button class="btn sec" id="bSair">Sair</button>
+    <p class="mut small" style="text-align:center;margin-top:18px">Versão ${esc(window.CENTRAL.versao)}</p>
+  </main>`;
+}
+POS.home = () => {
+  const b = document.getElementById('bSair'); if (b) b.onclick = () => sair(false);
+  const cb = document.getElementById('cBusca');
+  if (cb) cb.addEventListener('input', () => { document.getElementById('cLista').innerHTML = listaClientes(D.clientes || [], cb.value); });
+};
+
+/* ---------- 3. novo atendimento (representante) ---------- */
+TELAS.novo = () => {
+  const cli = (D.clientes || []).find(c => c.cnpj === at.cnpj);
+  const ms = (D.marcas || []);
+  const m = ms.find(x => x.id === at.marcaId);
+  return topo('Novo atendimento', 'home') + `<main class="main">
+    <span class="lbl" style="margin-top:0">1. Cliente <span class="small">(sem cliente vira orçamento)</span></span>
+    ${cli ? `<div class="card" style="display:flex;align-items:center;gap:10px"><span class="t" style="flex:1"><b>${esc(cli.fantasia || cli.razao)}</b><div class="mut small">${esc(fmtCnpj(cli.cnpj))} · ${esc(cli.cidade || '')}</div></span><button class="lnk" data-go="escolherCli">Trocar</button></div>`
+      : `<button class="btn sec" data-go="escolherCli">Escolher cliente</button>`}
+    <span class="lbl">2. Marca</span>
+    <div class="brands">${ms.map(x => `<button class="brand${at.marcaId === x.id ? ' on' : ''}${x.liberadaRep ? '' : ' off'}" data-pick="${esc(x.id)}">${esc(x.nome)}<small>${x.tipo === 'Link' ? 'abre o portal ↗' : x.liberadaRep ? (cli && cli.lib && !cli.lib[x.id] ? 'vai p/ aprovação' : 'liberada') : 'vai p/ aprovação'}</small></button>`).join('')}</div>
+    ${m && (m.segmentos || []).length > 1 ? `<label class="lbl" for="nSeg">Segmentação</label><select class="inp" id="nSeg">${m.segmentos.map(s => `<option value="${esc(s.id)}"${at.segmentoId === s.id ? ' selected' : ''}>${esc(s.nome)}</option>`).join('')}</select>` : ''}
+    ${m && (m.colecoes || []).length ? `<span class="lbl">3. Pedido</span><div class="list">${m.colecoes.map(c => `<button class="item" data-col="${esc(c.id)}"><span class="t"><b>${esc(c.nome)}</b><span class="s">${esc(c.tipo || '')}${c.categoria ? ' · ' + esc(c.categoria) : ''}</span></span><span class="arr">›</span></button>`).join('')}</div>` : ''}
+  </main>`;
+};
+POS.novo = () => { const s = document.getElementById('nSeg'); if (s) { at.segmentoId = at.segmentoId || s.value; s.onchange = () => { at.segmentoId = s.value; }; } };
+TELAS.escolherCli = () => topo('Escolher cliente', 'novo') + `<main class="main"><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade" autofocus></div><div style="height:10px"></div><div class="list" id="cLista">${listaClientes(D.clientes || [], '')}</div></main>`;
+POS.escolherCli = POS.home;
+async function abrirColecao(colId) {
+  const m = (D.marcas || []).find(x => x.id === at.marcaId);
+  if (!m) return;
+  if (m.tipo === 'Link' && m.link) { window.open(m.link, '_blank', 'noopener'); return; }
+  at.colecaoId = colId;
+  const seg = at.segmentoId || (m.segmentos && m.segmentos[0] && m.segmentos[0].id) || '';
+  try {
+    const r = at.cnpj ? await api('iniciarAtendimento', S.token, m.id, at.cnpj, seg, colId) : await api('iniciarOrcamento', S.token, m.id, seg, colId);
+    at.ctx = r; tela = 'catalogo'; render();
+  } catch (e) { toast(e.message); }
+}
+TELAS.catalogo = () => topo((at.ctx && at.ctx.marca ? at.ctx.marca.nome : 'Catálogo') + (at.ctx && at.ctx.colecao ? ' · ' + at.ctx.colecao.nome : ''), S.papel === 'cliente' ? 'home' : 'novo') + `<main class="main">
+  ${at.ctx && at.ctx.motivo ? `<div class="card" style="border-color:var(--warn)"><b>Vai para aprovação</b><div class="mut small">${esc(at.ctx.motivo)}</div></div><div style="height:12px"></div>` : ''}
+  <div class="empty">O catálogo novo para o celular está em construção.</div></main>`;
+
+/* ---------- trocar senha ---------- */
+let senhaMsg = '';
+TELAS.senha = () => topo('Trocar senha', 'home') + `<main class="main"><form id="fSenha">
+  <label class="lbl" for="sA">Senha atual</label><input class="inp" id="sA" type="password" autocomplete="current-password" required>
+  <label class="lbl" for="sN">Nova senha</label><input class="inp" id="sN" type="password" autocomplete="new-password" required>
+  <div style="height:16px"></div><button class="btn" type="submit">Salvar</button></form>${senhaMsg ? `<div class="err">${esc(senhaMsg)}</div>` : ''}</main>`;
+POS.senha = () => document.getElementById('fSenha').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  try { await api('trocarSenha', S.token, document.getElementById('sA').value, document.getElementById('sN').value); senhaMsg = ''; aba = 'conta'; tela = 'home'; render(); toast('Senha trocada.'); }
+  catch (e) { senhaMsg = e.message; render(); }
+});
+
+/* ---------- cliques ---------- */
+$app.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.tipo) { loginTipo = b.dataset.tipo; loginMsg = ''; return render(); }
+  if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
+  if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaCodigo = false; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
+  if (b.dataset.cli) { at.cnpj = b.dataset.cli; if (tela === 'escolherCli' || tela === 'home') { tela = 'novo'; return render(); } }
+  if (b.dataset.pick) { at.marcaId = b.dataset.pick; at.segmentoId = ''; return render(); }
+  if (b.dataset.col) return abrirColecao(b.dataset.col);
+  if (b.dataset.marca) { // cliente escolhe a marca
+    const m = (D.marcas || []).find(x => x.id === b.dataset.marca);
+    if (m && m.tipo === 'Link' && m.link) { window.open(m.link, '_blank', 'noopener'); return; }
+    toast('Catálogo no app: em construção.');
+  }
+});
+
+/* ---------- início ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.update();
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'activated' && navigator.serviceWorker.controller) location.reload(); }); });
+  }).catch(() => { });
+}
+tela = S ? 'home' : 'login';
+render();
+})();
