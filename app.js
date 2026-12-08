@@ -71,7 +71,27 @@ function render() {
   const f = TELAS[tela] || TELAS.login;
   $app.innerHTML = f();
   window.scrollTo(0, 0);
+  olhinhos();
   const pos = POS[tela]; if (pos) pos();
+}
+/* olhinho nos campos de senha: toca para ver a senha, toca de novo para esconder */
+const OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const OLHO_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function olhinhos() {
+  $app.querySelectorAll('input[type=password]').forEach(inp => {
+    const w = document.createElement('div'); w.className = 'pw';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'olho';
+    b.setAttribute('aria-label', 'Mostrar senha'); b.innerHTML = OLHO;
+    b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const ver = inp.type === 'password';
+      inp.type = ver ? 'text' : 'password';
+      b.innerHTML = ver ? OLHO_X : OLHO;
+      b.setAttribute('aria-label', ver ? 'Esconder senha' : 'Mostrar senha');
+    });
+    w.appendChild(b);
+  });
 }
 
 /* ---------- 1. login ---------- */
