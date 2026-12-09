@@ -216,7 +216,7 @@ TELAS.home = () => {
 };
 function inicio() {
   if (S.papel === 'master') return topo('Painel master') + `<main class="main">
-    <div class="list">${['Clientes', 'Representantes', 'Marcas e coleções', 'Grupos de lojas', 'Atender cliente', 'Aprovações', 'Estoques', 'Backoffice', 'Senhas e bloqueios'].map(x => `<button class="item"><span class="t"><b>${x}</b></span><span class="arr">›</span></button>`).join('')}</div>
+    <div class="list">${['Clientes', 'Representantes', 'Marcas e coleções', 'Grupos de lojas', 'Atender cliente', 'Aprovações', 'Estoques', 'Backoffice', 'Senhas e bloqueios'].map(x => `<button class="item" data-mp="${x}"><span class="t"><b>${x}</b></span><span class="arr">›</span></button>`).join('')}</div>
     <p class="mut small" style="margin-top:12px">Em construção: cada área abre igual à do computador.</p></main>`;
   if (S.papel === 'cliente') {
     const ms = (D.marcas || []);
@@ -533,11 +533,91 @@ POS.senha = () => document.getElementById('fSenha').addEventListener('submit', a
   catch (e) { senhaMsg = e.message; render(); }
 });
 
+/* ---------- senhas e bloqueios (master) ---------- */
+let sb = { tipo: 'cliente', q: '', sel: null, msg: '', ok: '', conf: '' };
+function sbLista() {
+  if (sb.tipo === 'cliente') return (D.clientes || []).map(c => ({ id: c.cnpj, nome: c.fantasia || c.razao, sub: fmtCnpj(c.cnpj) + (c.cidade ? ' · ' + c.cidade : ''), login: dig(c.cnpj), ativo: c.ativo, o: c }));
+  const l = sb.tipo === 'rep' ? (D.reps || []) : (D.backoffice || []);
+  return l.map(r => ({ id: r.email, nome: r.nome || r.email, sub: r.email, login: r.email, ativo: r.ativo, o: r }));
+}
+function sbSit(x) {
+  const v = ((D && D.senhas) || {})[sb.tipo + ':' + String(x.login).toLowerCase()];
+  if (v === 'pessoal') return { t: 'senha própria', c: 'g' };
+  if (v === 'provisória') return { t: 'senha provisória', c: 'w' };
+  if (sb.tipo === 'cliente') return { t: 'senha inicial (' + x.login.slice(0, 6) + ')', c: 'w' };
+  if (sb.tipo === 'rep') return x.o.temSenha ? { t: 'senha definida pelo master', c: 'w' } : { t: 'senha padrão (@collab)', c: 'w' };
+  return x.o.temSenha ? { t: 'senha definida pelo master', c: 'w' } : { t: 'sem senha', c: 'r' };
+}
+function sbFiltro(q) {
+  const t = q.toLowerCase(), d = dig(q);
+  const f = sbLista().filter(x => !q || (x.nome + ' ' + x.sub).toLowerCase().includes(t) || (d && dig(x.id).includes(d))).slice(0, 80);
+  return f.length ? f.map(x => { const s = sbSit(x); return `<button class="item" data-sbsel="${esc(x.id)}"><span class="t"><b>${esc(x.nome)}</b><span class="s">${esc(x.sub)}</span></span>${x.ativo ? `<span class="chip ${s.c}">${esc(s.t.split(' (')[0])}</span>` : '<span class="chip r">bloqueado</span>'}<span class="arr">›</span></button>`; }).join('')
+    : `<div class="empty small">Ninguém encontrado.</div>`;
+}
+TELAS.senhas = () => {
+  if (!D || !D.senhas) { carregar().then(render).catch(e => toast(e.message)); return topo('Senhas e bloqueios', 'home') + '<div class="spin"></div>'; }
+  const tps = [['cliente', 'Clientes'], ['rep', 'Representantes'], ['backoffice', 'Backoffice']];
+  return topo('Senhas e bloqueios', 'home') + `<main class="main">
+    <div class="seg" style="grid-template-columns:1fr 1fr 1fr">${tps.map(([k, n]) => `<button data-sbtipo="${k}" class="${sb.tipo === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div style="height:10px"></div><div class="search"><input class="inp" id="sbBusca" placeholder="${sb.tipo === 'cliente' ? 'Buscar por nome, CNPJ ou cidade' : 'Buscar por nome ou e-mail'}" value="${esc(sb.q)}"></div><div style="height:10px"></div>
+    <div class="list" id="sbLista">${sbFiltro(sb.q)}</div>
+    <p class="mut small" style="margin-top:12px">Toque em uma pessoa para redefinir a senha ou bloquear o acesso.</p></main>`;
+};
+POS.senhas = () => { const i = document.getElementById('sbBusca'); if (i) i.addEventListener('input', () => { sb.q = i.value; document.getElementById('sbLista').innerHTML = sbFiltro(i.value); }); };
+TELAS.senhaDet = () => {
+  const x = sbLista().find(y => y.id === sb.sel);
+  if (!x) return topo('Senhas e bloqueios', 'senhas') + `<main class="main"><div class="empty">Não encontrado.</div></main>`;
+  const s = sbSit(x), cf = sb.conf;
+  const conf = (k, txt, txtConf, cls) => `<button class="btn${cls ? ' ' + cls : ''}" data-sbacao="${k}">${cf === k ? txtConf : txt}</button>`;
+  let senha = '';
+  if (sb.tipo === 'cliente') senha = conf('redef', 'Redefinir senha', 'Confirmar: voltar para a senha inicial') + `<p class="mut small" style="margin-top:8px">O cliente volta a entrar com os 6 primeiros números do CNPJ (${esc(x.login.slice(0, 6))}) e cria uma senha nova no próximo acesso.</p>`;
+  else {
+    if (sb.tipo === 'rep') senha = conf('padrao', 'Voltar para a senha padrão (@collab)', 'Confirmar: voltar para @collab') + '<div style="height:14px"></div>';
+    senha += `<form id="fSbNova"><label class="lbl" for="sbNova">Ou definir uma senha provisória</label><input class="inp" id="sbNova" type="password" autocomplete="new-password" minlength="6" placeholder="mínimo 6 caracteres" required>
+      <div style="height:10px"></div><button class="btn sec">Salvar senha provisória</button></form><p class="mut small" style="margin-top:8px">Passe a senha para a pessoa. ${sb.tipo === 'rep' ? 'Trocar depois é opcional.' : 'Ela entra com essa senha.'}</p>`;
+  }
+  return topo(x.nome, 'senhas') + `<main class="main">
+    <div class="card"><b>${esc(x.nome)}</b><div class="mut small">${esc(x.sub)}</div>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip ${s.c}">${esc(s.t)}</span>${x.ativo ? '<span class="chip g">acesso liberado</span>' : '<span class="chip r">acesso bloqueado</span>'}</div></div>
+    ${sb.ok ? `<div class="ok">${esc(sb.ok)}</div>` : ''}${sb.msg ? `<div class="err">${esc(sb.msg)}</div>` : ''}
+    <span class="lbl" style="margin-top:18px">Senha</span>${senha}
+    <span class="lbl" style="margin-top:22px">Acesso</span>
+    ${x.ativo ? conf('bloq', 'Bloquear acesso', 'Confirmar: bloquear agora', 'sec') + '<p class="mut small" style="margin-top:8px">A pessoa sai na hora e não consegue entrar até você desbloquear.</p>'
+      : conf('desbloq', 'Desbloquear acesso', 'Confirmar: desbloquear') + '<p class="mut small" style="margin-top:8px">A pessoa volta a entrar com a senha que já tinha.</p>'}
+  </main>`;
+};
+POS.senhaDet = () => { const f = document.getElementById('fSbNova'); if (f) f.addEventListener('submit', ev => { ev.preventDefault(); sbAcao('nova', document.getElementById('sbNova').value); }); };
+async function sbAcao(k, nova) {
+  const x = sbLista().find(y => y.id === sb.sel); if (!x) return;
+  if (k !== 'nova' && sb.conf !== k) { sb.conf = k; sb.msg = ''; sb.ok = ''; return render(); }
+  sb.conf = ''; sb.msg = ''; sb.ok = '';
+  document.querySelectorAll('#app button').forEach(b => { b.disabled = true; });
+  try {
+    if (k === 'redef') { const r = await api('redefinirSenhaCliente', S.token, x.o.cnpj); sb.ok = 'Senha redefinida. O cliente entra com ' + r.padrao + ' e cria uma nova.'; }
+    else if (k === 'padrao') { await api('salvarRep', S.token, Object.assign({}, x.o, { limparSenha: true }), x.o.email); sb.ok = 'Pronto. O representante entra com @collab.'; }
+    else if (k === 'nova') {
+      if (String(nova || '').length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.');
+      await api(sb.tipo === 'rep' ? 'salvarRep' : 'salvarBackoffice', S.token, Object.assign({}, x.o, { senha: nova }), x.o.email); sb.ok = 'Senha provisória salva. Passe para a pessoa.';
+    } else if (k === 'bloq' || k === 'desbloq') {
+      const at2 = Object.assign({}, x.o, { ativo: k === 'desbloq' });
+      if (sb.tipo === 'cliente') await api('salvarCliente', S.token, at2, x.o.cnpj);
+      else await api(sb.tipo === 'rep' ? 'salvarRep' : 'salvarBackoffice', S.token, at2, x.o.email);
+      sb.ok = k === 'bloq' ? 'Acesso bloqueado.' : 'Acesso desbloqueado.';
+    }
+    D = await api('dadosMaster', S.token);
+  } catch (e) { sb.msg = e.message; }
+  render();
+}
+
 /* ---------- cliques ---------- */
 $app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.novocli) return abrirCliForm(null, tela === 'escolherCli' ? 'escolherCli' : 'home');
   if (b.dataset.editcli) return abrirCliForm((D.clientes || []).find(c => c.cnpj === b.dataset.editcli), tela);
+  if (b.dataset.mp) { if (b.dataset.mp === 'Senhas e bloqueios') { sb.sel = null; tela = 'senhas'; return render(); } return toast('Essa área ainda está em construção no app. Use no computador.'); }
+  if (b.dataset.sbtipo) { sb.tipo = b.dataset.sbtipo; sb.q = ''; return render(); }
+  if (b.dataset.sbsel) { sb.sel = b.dataset.sbsel; sb.msg = ''; sb.ok = ''; sb.conf = ''; tela = 'senhaDet'; return render(); }
+  if (b.dataset.sbacao) return sbAcao(b.dataset.sbacao);
   if (b.dataset.tipo) { loginTipo = b.dataset.tipo; loginMsg = ''; return render(); }
   if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
   if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
