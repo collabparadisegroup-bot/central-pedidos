@@ -1,6 +1,6 @@
 /* Service worker: guarda as telas do app para abrir rápido e confere versão nova a cada abertura.
    Dados da Central (POST) nunca ficam em cache: sempre vêm na hora. */
-const VERSAO = 'collab-v0.3.3';
+const VERSAO = 'collab-v0.3.4';
 const ARQUIVOS = ['./', 'index.html', 'app.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

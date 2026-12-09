@@ -146,29 +146,29 @@ POS.login = () => {
 };
 
 /* ---------- 1b. primeiro acesso (troca obrigatória) ---------- */
-let troca = null, trocaMsg = '', trocaCodigo = false;
+let troca = null, trocaMsg = '';
 TELAS.troca = () => `
   ${topo('Primeiro acesso', 'login')}
   <main class="main">
-    <p>Olá, <b>${esc(troca.nome)}</b>. Crie sua senha e confirme um e-mail para recuperar o acesso quando precisar.</p>
+    <p>Olá, <b>${esc(troca.nome)}</b>. Crie sua senha e informe um e-mail para recuperar o acesso quando precisar.</p>
     <form id="fTroca">
       <label class="lbl" for="tEmail">E-mail para recuperação</label><input class="inp" id="tEmail" type="email" inputmode="email" value="${esc(troca.email || '')}" required>
       <label class="lbl" for="tTel">Telefone / WhatsApp (com DDD)</label><input class="inp" id="tTel" inputmode="tel" value="${esc(troca.tel || '')}">
       <label class="lbl" for="tSenha">Nova senha</label><input class="inp" id="tSenha" type="password" autocomplete="new-password" required>
-      ${trocaCodigo ? `<label class="lbl" for="tCod">Código que chegou no e-mail</label><input class="inp" id="tCod" inputmode="numeric" autocomplete="one-time-code" required>` : ''}
+      <p style="font-size:13px;color:#666;margin:8px 0 0">Confira se o e-mail está certo: é para ele que mandamos o código se você esquecer a senha.</p>
       <div style="height:16px"></div>
-      <button class="btn" type="submit">${trocaCodigo ? 'Salvar e entrar' : 'Enviar código para o e-mail'}</button>
+      <button class="btn" type="submit">Salvar e entrar</button>
     </form>
-    ${trocaMsg ? `<div class="${trocaCodigo && !/erro|inválid|incorret/i.test(trocaMsg) ? 'ok' : 'err'}">${esc(trocaMsg)}</div>` : ''}
+    ${trocaMsg ? `<div class="err">${esc(trocaMsg)}</div>` : ''}
   </main>`;
 POS.troca = () => document.getElementById('fTroca').addEventListener('submit', async ev => {
   ev.preventDefault();
   const v = id => document.getElementById(id).value.trim();
   const btn = ev.target.querySelector('button'); btn.disabled = true;
+  troca.email = v('tEmail'); troca.tel = v('tTel');
   try {
-    if (!trocaCodigo) { await api('enviarCodigo', troca.tokenTroca, v('tEmail')); trocaCodigo = true; trocaMsg = 'Enviamos um código para ' + v('tEmail') + '.'; troca.email = v('tEmail'); troca.tel = v('tTel'); return render(); }
-    const r = await api('definirSenha', troca.tokenTroca, { email: v('tEmail'), tel: v('tTel'), senha: document.getElementById('tSenha').value, codigo: v('tCod') });
-    troca = null; trocaCodigo = false; trocaMsg = '';
+    const r = await api('definirSenha', troca.tokenTroca, { email: v('tEmail'), tel: v('tTel'), senha: document.getElementById('tSenha').value });
+    troca = null; trocaMsg = '';
     salvarSessao(r); aba = 'inicio'; tela = 'home'; render(); toast('Senha criada. Bem-vindo!');
   } catch (e) { trocaMsg = e.message; render(); }
 });
@@ -540,7 +540,7 @@ $app.addEventListener('click', ev => {
   if (b.dataset.editcli) return abrirCliForm((D.clientes || []).find(c => c.cnpj === b.dataset.editcli), tela);
   if (b.dataset.tipo) { loginTipo = b.dataset.tipo; loginMsg = ''; return render(); }
   if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
-  if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaCodigo = false; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
+  if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
   if (b.dataset.cli) { at.cnpj = b.dataset.cli; at.segmentoId = '';if (tela === 'escolherCli' || tela === 'home') { tela = 'novo'; return render(); } }
   if (b.dataset.seg) { at.segmentoId = b.dataset.seg; return render(); }
   if (b.dataset.pick) { at.marcaId = b.dataset.pick; at.segmentoId = ''; return render(); }
