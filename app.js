@@ -46,7 +46,7 @@ function salvarSessao(r) {
 }
 function sair(expirou) {
   if (S && !expirou) api('sair', S.token).catch(() => { });
-  S = null; D = null; store.del('sessao');
+  S = null; D = null; MKD = null; mkPode = false; store.del('sessao');
   tela = 'login'; render();
   if (expirou) toast('Sua sessão expirou. Entre de novo.');
 }
@@ -119,6 +119,7 @@ TELAS.login = () => `
       </form>
       <p class="mut small" style="text-align:center;margin-top:14px">${loginTipo === 'cliente' ? 'Primeiro acesso? Use os 6 primeiros números do CNPJ como senha e crie a sua.' : 'O backoffice também entra por aqui.'}</p>`}
     ${loginMsg ? `<div class="err">${esc(loginMsg)}</div>` : ''}
+    ${loginTipo !== 'master' ? `<div class="card cadloj"><b>Quer revender nossas marcas?</b><p class="mut small">Ainda não é cliente? Cadastre sua loja e a Collab Paradise entra em contato.</p><button class="btn" type="button" data-go="lojista">CADASTRE-SE</button></div>` : ''}
     ${loginTipo !== 'master' ? `<p style="text-align:center;margin-top:28px"><button class="lnk mut" style="color:var(--mut);font-weight:500" data-tipo="master">Acesso master</button></p>` : ''}
   </main>`;
 POS.login = () => {
@@ -207,7 +208,10 @@ POS.esqueci = () => document.getElementById('fEsq').addEventListener('submit', a
 async function carregar() {
   if (S.papel === 'cliente') D = await api('dadosCliente', S.token);
   else if (S.papel === 'master') D = await api('dadosMaster', S.token);
-  else D = await api('dadosRep', S.token);
+  else {
+    const r = await Promise.all([api('dadosRep', S.token), api('marketingAcesso', S.token).catch(() => ({ pode: false }))]);
+    D = r[0]; mkPode = !!r[1].pode;
+  }
 }
 TELAS.home = () => {
   if (!D) { carregar().then(render).catch(e => { $app.innerHTML = topo('Início') + `<main class="main"><div class="err">${esc(e.message)}</div><div style="height:12px"></div><button class="btn sec" id="bTenta">Tentar de novo</button></main>`; document.getElementById('bTenta').onclick = render; }); return topo('Olá, ' + (S.nome || '').split(' ')[0]) + '<div class="spin"></div>' + tabbar(); }
@@ -216,7 +220,7 @@ TELAS.home = () => {
 };
 function inicio() {
   if (S.papel === 'master') return topo('Painel master') + `<main class="main">
-    <div class="list">${['Clientes', 'Representantes', 'Marcas e coleções', 'Grupos de lojas', 'Atender cliente', 'Aprovações', 'Estoques', 'Backoffice', 'Senhas e bloqueios'].map(x => `<button class="item" data-mp="${x}"><span class="t"><b>${x}</b></span><span class="arr">›</span></button>`).join('')}</div>
+    <div class="list">${['Clientes', 'Representantes', 'Marcas e coleções', 'Grupos de lojas', 'Atender cliente', 'Aprovações', 'Estoques', 'Backoffice', 'Senhas e bloqueios', 'Marketing'].map(x => `<button class="item" data-mp="${x}"><span class="t"><b>${x}</b></span><span class="arr">›</span></button>`).join('')}</div>
     <p class="mut small" style="margin-top:12px">Em construção: cada área abre igual à do computador.</p></main>`;
   if (S.papel === 'cliente') {
     const ms = (D.marcas || []);
@@ -230,6 +234,7 @@ function inicio() {
   }
   return topo('Olá, ' + (S.nome || '').split(' ')[0]) + `<main class="main">
     <button class="btn" data-go="novo">+ Novo atendimento</button>
+    ${mkPode ? `<div style="height:10px"></div><button class="btn sec" data-go="mkt">Marketing · lojistas interessados</button>` : ''}
     <div class="sec-t"><b>Continuar de onde parou</b><span class="mut small">salvo sozinho</span></div>
     <div class="empty small">Os pedidos em andamento vão aparecer aqui.</div>
     ${D.podeAprovarCad && D.pendentes ? `<div class="card" style="border-color:var(--red)"><b>${D.pendentes} cadastro(s) para aprovar</b></div>` : ''}
@@ -609,18 +614,130 @@ async function sbAcao(k, nova) {
   render();
 }
 
+/* ---------- cadastre-se (lojista interessado, sem login) ---------- */
+const MKT_MARCAS = ['Oakley', 'New Balance', 'Fila', 'Kipling', 'The North Face', 'Fjällräven', 'OUS', 'Approve', 'Hurley', 'Rusty', 'Hang Loose'];
+const MKT_UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+const fmtTel = v => { const d = dig(v).slice(0, 11); if (d.length < 3) return d; if (d.length < 7) return '(' + d.slice(0, 2) + ') ' + d.slice(2); if (d.length < 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6); return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7); };
+let lj = { ok: false, msg: '' };
+TELAS.lojista = () => topo('Cadastre-se', 'login') + (lj.ok ? `<main class="main" style="text-align:center">
+    <div class="okbig">✓</div><h2 style="margin:6px 0">Cadastro enviado!</h2>
+    <p class="mut">Obrigado. Em breve a equipe da Collab Paradise entra em contato com a sua loja.</p>
+    <div style="height:16px"></div><button class="btn" data-go="login">Voltar para o início</button></main>` : `<main class="main">
+    <p class="mut" style="margin-top:0">Preencha os dados da sua loja e escolha as marcas que interessam. A Collab Paradise entra em contato.</p>
+    <form id="fLoj">
+      <label class="lbl" for="ljLoja">Nome da loja</label><input class="inp" id="ljLoja" maxlength="120" autocomplete="organization" required>
+      <label class="lbl" for="ljCidade">Cidade</label><input class="inp" id="ljCidade" maxlength="80" autocomplete="address-level2" required>
+      <label class="lbl" for="ljUf">Estado</label><select class="inp" id="ljUf" required><option value="">Escolha</option>${MKT_UFS.map(u => `<option>${u}</option>`).join('')}</select>
+      <label class="lbl" for="ljTel">Telefone / WhatsApp</label><input class="inp" id="ljTel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
+      <label class="lbl" for="ljInsta">Instagram da loja</label><input class="inp" id="ljInsta" placeholder="@sualoja" maxlength="60" autocapitalize="off" required>
+      <span class="lbl">Marcas de interesse <span class="mut" style="text-transform:none;font-weight:500">(pode marcar várias)</span></span>
+      <div class="mkmarcas">${MKT_MARCAS.map(m => `<label class="mkm"><input type="checkbox" value="${esc(m)}"><span>${esc(m)}</span></label>`).join('')}</div>
+      <input id="ljSite" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <div style="height:18px"></div><button class="btn" type="submit">Enviar cadastro</button>
+    </form>
+    ${lj.msg ? `<div class="err">${esc(lj.msg)}</div>` : ''}
+  </main>`);
+POS.lojista = () => {
+  const f = document.getElementById('fLoj'); if (!f) return;
+  const v = lj.d || {};
+  ['Loja', 'Cidade', 'Uf', 'Tel', 'Insta'].forEach(k => { const el = document.getElementById('lj' + k); if (v[k]) el.value = v[k]; });
+  (v.marcas || []).forEach(m => { const c = f.querySelector(`.mkm input[value="${m}"]`); if (c) c.checked = true; });
+  const t = document.getElementById('ljTel'); t.addEventListener('input', () => { t.value = fmtTel(t.value); });
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const g = k => document.getElementById('lj' + k).value;
+    const marcas = [...f.querySelectorAll('.mkm input:checked')].map(x => x.value);
+    lj.d = { Loja: g('Loja'), Cidade: g('Cidade'), Uf: g('Uf'), Tel: g('Tel'), Insta: g('Insta'), marcas };
+    if (!marcas.length) { lj.msg = 'Escolha pelo menos uma marca de interesse.'; return render(); }
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      await api('cadastrarLojista', { loja: g('Loja'), cidade: g('Cidade'), uf: g('Uf'), tel: g('Tel'), insta: g('Insta'), site: g('Site'), marcas });
+      lj = { ok: true, msg: '' };
+    } catch (e) { lj.msg = e.message; }
+    render();
+  });
+};
+
+/* ---------- Marketing: lojistas que se cadastraram (master e quem ele liberar) ---------- */
+let MKD = null, mkPode = false, mkf = { q: '', marca: '', sit: '' };
+const mkWa = t => { let d = dig(t); if (d.length === 10 || d.length === 11) d = '55' + d; return 'https://wa.me/' + d; };
+function mkFiltrados() {
+  const q = mkf.q.toLowerCase();
+  return MKD.cadastros.filter(c => (!q || (c.loja + ' ' + c.cidade + ' ' + c.uf + ' ' + c.insta + ' ' + c.tel).toLowerCase().includes(q)) && (!mkf.marca || c.marcas.includes(mkf.marca)) && (!mkf.sit || c.situacao === mkf.sit));
+}
+function mkLista() {
+  const el = document.getElementById('mkLista'), n = document.getElementById('mkN');
+  if (n) n.textContent = mkFiltrados().length + ' de ' + MKD.cadastros.length;
+  if (el) el.innerHTML = mkCards();
+}
+function mkCards() {
+  const f = mkFiltrados();
+  return f.length ? f.map(c => `<div class="card mkc">
+      <div class="mkh"><b>${esc(c.loja)}</b><span class="mut small">${esc(c.data)}</span></div>
+      <div class="mut small">${esc(c.cidade)}/${esc(c.uf)}</div>
+      <div class="mkct"><a href="${mkWa(c.tel)}" target="_blank" rel="noopener">WhatsApp ${esc(c.tel)}</a><a href="https://instagram.com/${encodeURIComponent(c.insta.replace(/^@/, ''))}" target="_blank" rel="noopener">${esc(c.insta)}</a></div>
+      <div>${c.marcas.map(m => `<span class="chip">${esc(m)}</span>`).join(' ')}</div>
+      <div class="mkf"><select class="inp" data-mksit="${c.linha}" aria-label="Situação">${MKD.situacoes.map(s => `<option${s === c.situacao ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><input class="inp" data-mkobs="${c.linha}" value="${esc(c.obs)}" placeholder="anotação" aria-label="Observação"></div>
+    </div>`).join('') : `<div class="empty">${MKD.cadastros.length ? 'Nenhum cadastro com esses filtros.' : 'Nenhum lojista se cadastrou ainda.'}</div>`;
+}
+TELAS.mkt = () => {
+  if (!MKD) {
+    api('dadosMarketing', S.token).then(r => { MKD = r; if (tela === 'mkt') render(); }).catch(e => { toast(e.message); tela = 'home'; render(); });
+    return topo('Marketing', 'home') + '<div class="spin"></div>';
+  }
+  const L = MKD.cadastros, cont = s => L.filter(c => c.situacao === s).length;
+  const sel = (id, opts, v, todos) => `<select class="inp" id="${id}"><option value="">${todos}</option>${opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  let lib = '';
+  if (MKD.master) {
+    const pessoas = ((D && D.reps) || []).filter(r => r.ativo !== false).map(r => ({ e: r.email, n: r.nome, t: 'Representante' }))
+      .concat(((D && D.backoffice) || []).filter(r => r.ativo !== false).map(r => ({ e: r.email, n: r.nome, t: 'Backoffice' })));
+    lib = `<div class="sec-t"><b>Quem mais pode ver</b></div><p class="mut small" style="margin-top:0">Marque quem você libera. A pessoa vê esta lista quando entrar na Central ou no app.</p>
+      ${pessoas.length ? `<div class="list">${pessoas.map(p => `<label class="item"><input type="checkbox" data-mke="${esc(p.e)}"${MKD.liberados.includes(p.e) ? ' checked' : ''}><span class="t"><b>${esc(p.n || p.e)}</b><span class="s">${p.t} · ${esc(p.e)}</span></span></label>`).join('')}</div>
+      <div style="height:10px"></div><button class="btn" data-mklib="1">Salvar liberações</button>` : `<div class="empty small">Nenhum representante ou backoffice cadastrado.</div>`}
+      ${MKD.planilha ? `<p style="text-align:center;margin-top:16px"><a href="${esc(MKD.planilha)}" target="_blank" rel="noopener">Abrir a planilha no Google Drive ↗</a></p>` : ''}`;
+  }
+  return topo('Marketing', 'home') + `<main class="main">
+    <div class="mkkpi"><div><b>${L.length}</b><small>cadastros</small></div>${MKD.situacoes.map(s => `<div><b>${cont(s)}</b><small>${esc(s)}</small></div>`).join('')}</div>
+    <div class="search"><input class="inp" id="mkBusca" placeholder="Buscar loja, cidade, Instagram ou telefone" value="${esc(mkf.q)}"></div>
+    <div class="mkf" style="margin:8px 0 4px">${sel('mkMarca', MKD.marcas, mkf.marca, 'Todas as marcas')}${sel('mkSit', MKD.situacoes, mkf.sit, 'Todas as situações')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px"><span class="mut small" id="mkN">${mkFiltrados().length} de ${L.length}</span><button class="lnk" data-mkatual="1">Atualizar</button></div>
+    <div id="mkLista">${mkCards()}</div>
+    ${lib}
+  </main>`;
+};
+POS.mkt = () => { const i = document.getElementById('mkBusca'); if (i) i.addEventListener('input', () => { mkf.q = i.value; mkLista(); }); };
+async function mkSalvar(linha, mud) {
+  const c = MKD && MKD.cadastros.find(x => x.linha === linha); if (!c) return;
+  const sit = mud.situacao || c.situacao, obs = mud.obs != null ? mud.obs : c.obs;
+  try { await api('salvarMarketing', S.token, linha, sit, obs); c.situacao = sit; c.obs = obs; toast('Salvo'); if (mud.situacao) render(); }
+  catch (e) { toast(e.message); }
+}
+async function mkLiberar() {
+  try { const r = await api('liberarMarketing', S.token, [...document.querySelectorAll('[data-mke]:checked')].map(x => x.dataset.mke)); MKD.liberados = r.liberados; toast('Liberações salvas'); }
+  catch (e) { toast(e.message); }
+}
+$app.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.mksit) mkSalvar(+t.dataset.mksit, { situacao: t.value });
+  else if (t.dataset.mkobs) mkSalvar(+t.dataset.mkobs, { obs: t.value });
+  else if (t.id === 'mkMarca') { mkf.marca = t.value; mkLista(); }
+  else if (t.id === 'mkSit') { mkf.sit = t.value; mkLista(); }
+});
+
 /* ---------- cliques ---------- */
 $app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.novocli) return abrirCliForm(null, tela === 'escolherCli' ? 'escolherCli' : 'home');
   if (b.dataset.editcli) return abrirCliForm((D.clientes || []).find(c => c.cnpj === b.dataset.editcli), tela);
-  if (b.dataset.mp) { if (b.dataset.mp === 'Senhas e bloqueios') { sb.sel = null; tela = 'senhas'; return render(); } return toast('Essa área ainda está em construção no app. Use no computador.'); }
+  if (b.dataset.mp) { if (b.dataset.mp === 'Senhas e bloqueios') { sb.sel = null; tela = 'senhas'; return render(); } if (b.dataset.mp === 'Marketing') { MKD = null; tela = 'mkt'; return render(); } return toast('Essa área ainda está em construção no app. Use no computador.'); }
   if (b.dataset.sbtipo) { sb.tipo = b.dataset.sbtipo; sb.q = ''; return render(); }
   if (b.dataset.sbsel) { sb.sel = b.dataset.sbsel; sb.msg = ''; sb.ok = ''; sb.conf = ''; tela = 'senhaDet'; return render(); }
   if (b.dataset.sbacao) return sbAcao(b.dataset.sbacao);
   if (b.dataset.tipo) { loginTipo = b.dataset.tipo; loginMsg = ''; return render(); }
   if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
-  if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
+  if (b.dataset.mklib) return mkLiberar();
+  if (b.dataset.mkatual) { MKD = null; return render(); }
+  if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'lojista') lj = { ok: false, msg: '' }; if (b.dataset.go === 'mkt') MKD = null; if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
   if (b.dataset.cli) { at.cnpj = b.dataset.cli; at.segmentoId = '';if (tela === 'escolherCli' || tela === 'home') { tela = 'novo'; return render(); } }
   if (b.dataset.seg) { at.segmentoId = b.dataset.seg; return render(); }
   if (b.dataset.pick) { at.marcaId = b.dataset.pick; at.segmentoId = ''; return render(); }
@@ -650,7 +767,11 @@ if (S && /#(voltar|catalogo)$/.test(location.hash)) {   // voltou do catálogo, 
   if (/#catalogo$/.test(location.hash)) { try { reabrirCat = JSON.parse(sessionStorage.getItem('cp_app_cat') || 'null'); } catch (e) { } }
   if (!reabrirCat) history.replaceState(null, '', location.href.split('#')[0]);
 }
-if (reabrirCat) {   // atualizou a tela dentro do catálogo: abre o mesmo catálogo de novo, o pedido volta do rascunho salvo
+if (/^#cadastr(e-se|o)$/i.test(location.hash)) {   // link direto do botão CADASTRE-SE (site institucional, Instagram...)
+  history.replaceState(null, '', location.href.split('#')[0]);
+  lj = { ok: false, msg: '' }; tela = 'lojista'; render();
+}
+else if (reabrirCat) {   // atualizou a tela dentro do catálogo: abre o mesmo catálogo de novo, o pedido volta do rascunho salvo
   carregando('Abrindo o catálogo…');
   abrirCatalogo(reabrirCat, true).catch(() => { history.replaceState(null, '', location.href.split('#')[0]); toast('Não foi possível reabrir o catálogo. Abra de novo pela coleção.'); render(); });
 }
