@@ -767,7 +767,11 @@ if (S && /#(voltar|catalogo)$/.test(location.hash)) {   // voltou do catálogo, 
   if (/#catalogo$/.test(location.hash)) { try { reabrirCat = JSON.parse(sessionStorage.getItem('cp_app_cat') || 'null'); } catch (e) { } }
   if (!reabrirCat) history.replaceState(null, '', location.href.split('#')[0]);
 }
-if (reabrirCat) {   // atualizou a tela dentro do catálogo: abre o mesmo catálogo de novo, o pedido volta do rascunho salvo
+if (/^#cadastr(e-se|o)$/i.test(location.hash)) {   // link direto do botão CADASTRE-SE (site institucional, Instagram...)
+  history.replaceState(null, '', location.href.split('#')[0]);
+  lj = { ok: false, msg: '' }; tela = 'lojista'; render();
+}
+else if (reabrirCat) {   // atualizou a tela dentro do catálogo: abre o mesmo catálogo de novo, o pedido volta do rascunho salvo
   carregando('Abrindo o catálogo…');
   abrirCatalogo(reabrirCat, true).catch(() => { history.replaceState(null, '', location.href.split('#')[0]); toast('Não foi possível reabrir o catálogo. Abra de novo pela coleção.'); render(); });
 }
