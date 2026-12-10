@@ -46,7 +46,7 @@ function salvarSessao(r) {
 }
 function sair(expirou) {
   if (S && !expirou) api('sair', S.token).catch(() => { });
-  S = null; D = null; MKD = null; mkPode = false; store.del('sessao');
+  S = null; D = null; MKD = null; mkPode = false; EST = null; estPode = false; estOut = {}; store.del('sessao');
   tela = 'login'; render();
   if (expirou) toast('Sua sessão expirou. Entre de novo.');
 }
@@ -211,6 +211,8 @@ async function carregar() {
   else {
     const r = await Promise.all([api('dadosRep', S.token), api('marketingAcesso', S.token).catch(() => ({ pode: false }))]);
     D = r[0]; mkPode = !!r[1].pode;
+    // backoffice com o acesso "estoques" vê o botão (a Central diz se pode)
+    if (S.papel === 'backoffice') api('statusEstoques', S.token).then(st => { estPode = true; EST = st; if (tela === 'home' && aba === 'inicio') render(); }).catch(() => { estPode = false; });
   }
 }
 TELAS.home = () => {
@@ -235,6 +237,7 @@ function inicio() {
   return topo('Olá, ' + (S.nome || '').split(' ')[0]) + `<main class="main">
     <button class="btn" data-go="novo">+ Novo atendimento</button>
     ${mkPode ? `<div style="height:10px"></div><button class="btn sec" data-go="mkt">Marketing · lojistas interessados</button>` : ''}
+    ${estPode ? `<div style="height:10px"></div><button class="btn sec" data-go="est">Estoques · atualizar catálogos</button>` : ''}
     <div class="sec-t"><b>Continuar de onde parou</b><span class="mut small">salvo sozinho</span></div>
     <div class="empty small">Os pedidos em andamento vão aparecer aqui.</div>
     ${D.podeAprovarCad && D.pendentes ? `<div class="card" style="border-color:var(--red)"><b>${D.pendentes} cadastro(s) para aprovar</b></div>` : ''}
@@ -724,21 +727,103 @@ $app.addEventListener('change', ev => {
   else if (t.id === 'mkSit') { mkf.sit = t.value; mkLista(); }
 });
 
+/* ---------- Estoques: enviar a planilha/PDF e atualizar o catálogo (master e backoffice com "estoques") ---------- */
+let EST = null, estPode = false, estOut = {}, estBusy = '';
+const PARTE_ENVIO = 3000000;
+const lerB64 = f => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => fail(new Error('Não foi possível ler o arquivo ' + f.name + '.')); r.readAsDataURL(f); });
+function estCarregar() {
+  api('statusEstoques', S.token).then(r => { EST = r; if (tela === 'est') render(); }).catch(e => { toast(e.message); tela = 'home'; render(); });
+}
+function estCard(c) {
+  const o = estOut[c.id] || '', ocupado = estBusy === c.id;
+  return `<div class="card est">
+    <b>${esc(c.nome)}</b>
+    <div class="mut small">${esc(c.instrucao)}</div>
+    <div class="mut small">Última atualização: <b>${esc(c.atualizado || '—')}</b></div>
+    <div class="estarq">${c.arquivos.length ? c.arquivos.map(a => `<span class="chip">${esc(a)}</span>`).join(' ') : `<span class="mut small">${c.pdf ? 'Nenhum PDF novo.' : 'Nenhuma planilha nova.'}</span>`}</div>
+    ${c.erro ? `<div class="err">${esc(c.erro)}</div>` : ''}
+    <input type="file" hidden id="arq_${esc(c.id)}" data-estarq="${esc(c.id)}" accept="${c.pdf ? '.pdf,application/pdf' : '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}"${c.pdf ? '' : ' multiple'}>
+    <div class="estbt"><button class="btn sec" data-estenv="${esc(c.id)}"${estBusy ? ' disabled' : ''}>${ocupado ? 'Enviando…' : 'Enviar arquivo'}</button>
+    ${c.pdf || c.tnf ? '' : `<button class="btn" data-estprev="${esc(c.id)}"${c.arquivos.length && !estBusy ? '' : ' disabled'}>Gerar prévia</button>`}</div>
+    ${c.pdf || c.tnf ? `<p class="mut small" style="margin:8px 0 0">Depois de enviar, a leitura do ${c.pdf ? 'PDF' : 'arquivo'} e a prévia são feitas na Central do computador (aba Estoques), porque usam o computador para ler as fotos.</p>` : ''}
+    <div id="estout_${esc(c.id)}">${o}</div>
+  </div>`;
+}
+TELAS.est = () => {
+  if (!EST) { estCarregar(); return topo('Estoques', 'home') + '<div class="spin"></div>'; }
+  return topo('Estoques', 'home') + `<main class="main">
+    <p class="mut small" style="margin-top:0">Toque em <b>Enviar arquivo</b> no catálogo e escolha a planilha nova (ou o PDF da Kipling). Depois toque em <b>Gerar prévia</b>, confira o resumo e confirme.</p>
+    ${EST.map(estCard).join('')}
+    <p style="text-align:center"><button class="lnk" data-estatual="1">Atualizar a lista</button></p>
+  </main>`;
+};
+function estMostra(id, html) { estOut[id] = html; const el = document.getElementById('estout_' + id); if (el) el.innerHTML = html; }
+async function estEnviar(id, files) {
+  estBusy = id; render();
+  try {
+    for (let k = 0; k < files.length; k++) {
+      const f = files[k];
+      if (f.size > 80 * 1024 * 1024) throw new Error('O arquivo ' + f.name + ' é grande demais (máximo 80 MB).');
+      estMostra(id, `<div class="mut small">Lendo ${esc(f.name)}…</div>`);
+      const b64 = await lerB64(f), total = Math.max(1, Math.ceil(b64.length / PARTE_ENVIO));
+      for (let i = 0; i < total; i++) {
+        estMostra(id, `<div class="mut small">Enviando ${esc(f.name)}${files.length > 1 ? ' (' + (k + 1) + ' de ' + files.length + ')' : ''}… ${Math.round(i / total * 100)}%</div>`);
+        await api('enviarEstoque', S.token, id, f.name, i, total, b64.substr(i * PARTE_ENVIO, PARTE_ENVIO));
+      }
+    }
+    estOut[id] = `<div class="ok">${files.length > 1 ? files.length + ' arquivos enviados.' : 'Arquivo enviado.'}</div>`;
+    toast('Enviado');
+    EST = await api('statusEstoques', S.token);
+  } catch (e) { estOut[id] = `<div class="err">${esc(e.message)}</div>`; }
+  estBusy = '';
+  if (tela === 'est') render();
+}
+async function estPrevia(id) {
+  estBusy = id; estOut[id] = '<div class="mut small">Lendo as planilhas e as fotos… pode levar até um minuto.</div>'; render();
+  try {
+    const r = await api('previaEstoque', S.token, id);
+    estOut[id] = `<div class="ok"><b>Prévia</b> · estoque de <b>${esc(r.gerado || '—')}</b>${r.geradoAntes ? ' (antes: ' + esc(r.geradoAntes) + ')' : ''}<br>
+      ${(r.partes || []).map(p => `${esc(p.nome)}: <b>${p.modelos}</b> modelos, <b>${p.cores}</b> cores, <b>${Number(p.pecas || 0).toLocaleString('pt-BR')}</b> peças`).join('<br>')}
+      ${r.coresComEstoque != null ? `Cores com pronta entrega: <b>${r.coresComEstoque}</b> · ${Number(r.unidades || 0).toLocaleString('pt-BR')} un.` : ''}
+      ${r.novos != null ? `<br>Modelos novos: <b>${r.novos}</b> · que saíram: <b>${r.sairam}</b>` : ''}${r.semFoto ? `<br>Linhas sem foto: <b>${r.semFoto}</b>` : ''}
+      <br><span class="small">Planilhas: ${(r.arquivos || []).map(esc).join(', ')}</span></div>
+      ${(r.avisos || []).length ? `<div class="err">${r.avisos.map(esc).join('<br>')}${r.totalAvisos > r.avisos.length ? '<br>… e mais ' + (r.totalAvisos - r.avisos.length) : ''}</div>` : ''}
+      <div style="height:10px"></div><button class="btn" data-estconf="${esc(id)}">Confirmar e atualizar o catálogo</button>
+      <div style="height:8px"></div><button class="btn sec" data-estcanc="${esc(id)}">Cancelar</button>`;
+  } catch (e) { estOut[id] = `<div class="err">${esc(e.message)}</div>`; }
+  estBusy = ''; if (tela === 'est') render();
+}
+async function estConfirmar(id) {
+  estBusy = id; render();
+  try { await api('confirmarEstoque', S.token, id); estOut[id] = '<div class="ok">Catálogo atualizado.</div>'; toast('Catálogo atualizado'); EST = await api('statusEstoques', S.token); }
+  catch (e) { estOut[id] = (estOut[id] || '') + `<div class="err">${esc(e.message)}</div>`; }
+  estBusy = ''; if (tela === 'est') render();
+}
+$app.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.estarq && t.files.length) estEnviar(t.dataset.estarq, [...t.files]);
+});
+
 /* ---------- cliques ---------- */
 $app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.novocli) return abrirCliForm(null, tela === 'escolherCli' ? 'escolherCli' : 'home');
   if (b.dataset.editcli) return abrirCliForm((D.clientes || []).find(c => c.cnpj === b.dataset.editcli), tela);
-  if (b.dataset.mp) { if (b.dataset.mp === 'Senhas e bloqueios') { sb.sel = null; tela = 'senhas'; return render(); } if (b.dataset.mp === 'Marketing') { MKD = null; tela = 'mkt'; return render(); } return toast('Essa área ainda está em construção no app. Use no computador.'); }
+  if (b.dataset.mp) { if (b.dataset.mp === 'Senhas e bloqueios') { sb.sel = null; tela = 'senhas'; return render(); } if (b.dataset.mp === 'Marketing') { MKD = null; tela = 'mkt'; return render(); } if (b.dataset.mp === 'Estoques') { EST = null; estOut = {}; tela = 'est'; return render(); } return toast('Essa área ainda está em construção no app. Use no computador.'); }
   if (b.dataset.sbtipo) { sb.tipo = b.dataset.sbtipo; sb.q = ''; return render(); }
   if (b.dataset.sbsel) { sb.sel = b.dataset.sbsel; sb.msg = ''; sb.ok = ''; sb.conf = ''; tela = 'senhaDet'; return render(); }
   if (b.dataset.sbacao) return sbAcao(b.dataset.sbacao);
   if (b.dataset.tipo) { loginTipo = b.dataset.tipo; loginMsg = ''; return render(); }
   if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
+  if (b.dataset.estenv) { const i = document.getElementById('arq_' + b.dataset.estenv); if (i) { i.value = ''; i.click(); } return; }
+  if (b.dataset.estprev) return estPrevia(b.dataset.estprev);
+  if (b.dataset.estconf) return estConfirmar(b.dataset.estconf);
+  if (b.dataset.estcanc) { estMostra(b.dataset.estcanc, ''); return; }
+  if (b.dataset.estatual) { EST = null; estOut = {}; return render(); }
   if (b.dataset.mklib) return mkLiberar();
   if (b.dataset.mkatual) { MKD = null; return render(); }
   if (b.dataset.go && /^#cadastr/i.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
-  if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'lojista') lj = { ok: false, msg: '' }; if (b.dataset.go === 'mkt') MKD = null; if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
+  if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'lojista') lj = { ok: false, msg: '' }; if (b.dataset.go === 'mkt') MKD = null; if (b.dataset.go === 'est') { EST = null; estOut = {}; } if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
   if (b.dataset.cli) { at.cnpj = b.dataset.cli; at.segmentoId = '';if (tela === 'escolherCli' || tela === 'home') { tela = 'novo'; return render(); } }
   if (b.dataset.seg) { at.segmentoId = b.dataset.seg; return render(); }
   if (b.dataset.pick) { at.marcaId = b.dataset.pick; at.segmentoId = ''; return render(); }

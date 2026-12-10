@@ -94,3 +94,6 @@ h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:800;letter-spacin
 .mkct a{color:var(--red);font-weight:600;text-decoration:none}
 .mkc .mkf{margin-top:10px}
 label.item{cursor:pointer;gap:10px}label.item input{width:20px;height:20px;accent-color:var(--red)}
+.est{margin-bottom:12px}.est .mut{margin-top:3px}
+.estarq{margin:8px 0}.estarq .chip{margin:2px 0;white-space:normal}
+.estbt{display:flex;gap:8px;flex-wrap:wrap}.estbt .btn{flex:1;min-width:140px}
