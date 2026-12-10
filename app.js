@@ -737,6 +737,7 @@ $app.addEventListener('click', ev => {
   if (b.dataset.tab) { aba = b.dataset.tab; tela = 'home'; return render(); }
   if (b.dataset.mklib) return mkLiberar();
   if (b.dataset.mkatual) { MKD = null; return render(); }
+  if (b.dataset.go && /^#cadastr/i.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
   if (b.dataset.go) { if (b.dataset.go === 'login') { troca = null; trocaMsg = ''; esqMsg = ''; } if (b.dataset.go === 'lojista') lj = { ok: false, msg: '' }; if (b.dataset.go === 'mkt') MKD = null; if (b.dataset.go === 'home') at = {}; tela = b.dataset.go; return render(); }
   if (b.dataset.cli) { at.cnpj = b.dataset.cli; at.segmentoId = '';if (tela === 'escolherCli' || tela === 'home') { tela = 'novo'; return render(); } }
   if (b.dataset.seg) { at.segmentoId = b.dataset.seg; return render(); }
@@ -768,8 +769,7 @@ if (S && /#(voltar|catalogo)$/.test(location.hash)) {   // voltou do catálogo, 
   if (!reabrirCat) history.replaceState(null, '', location.href.split('#')[0]);
 }
 if (/^#cadastr(e-se|o)$/i.test(location.hash)) {   // link direto do botão CADASTRE-SE (site institucional, Instagram...)
-  history.replaceState(null, '', location.href.split('#')[0]);
-  lj = { ok: false, msg: '' }; tela = 'lojista'; render();
+  lj = { ok: false, msg: '' }; tela = 'lojista'; render();   // o #cadastre-se fica na barra até sair do formulário (se o app se atualizar e recarregar, reabre o formulário)
 }
 else if (reabrirCat) {   // atualizou a tela dentro do catálogo: abre o mesmo catálogo de novo, o pedido volta do rascunho salvo
   carregando('Abrindo o catálogo…');
