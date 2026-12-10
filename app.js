@@ -753,6 +753,7 @@ TELAS.est = () => {
   if (!EST) { estCarregar(); return topo('Estoques', 'home') + '<div class="spin"></div>'; }
   return topo('Estoques', 'home') + `<main class="main">
     <p class="mut small" style="margin-top:0">Toque em <b>Enviar arquivo</b> no catálogo e escolha a planilha nova (ou o PDF da Kipling). Depois toque em <b>Gerar prévia</b>, confira o resumo e confirme.</p>
+    <a class="btn sec" href="guia-estoques.pdf" target="_blank" rel="noopener" style="text-decoration:none;margin-bottom:12px">Como atualizar (PDF) ↗</a>
     ${EST.map(estCard).join('')}
     <p style="text-align:center"><button class="lnk" data-estatual="1">Atualizar a lista</button></p>
   </main>`;
