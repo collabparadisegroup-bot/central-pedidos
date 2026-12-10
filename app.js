@@ -628,15 +628,16 @@ TELAS.lojista = () => topo('Cadastre-se', 'login') + (lj.ok ? `<main class="main
     <div style="height:16px"></div><button class="btn" data-go="login">Voltar para o início</button></main>` : `<main class="main">
     <p class="mut" style="margin-top:0">Preencha os dados da sua loja e escolha as marcas que interessam. A Collab Paradise entra em contato.</p>
     <form id="fLoj">
-      <label class="lbl" for="ljLoja">Nome da loja</label><input class="inp" id="ljLoja" maxlength="120" autocomplete="organization" required>
-      <label class="lbl" for="ljCidade">Cidade</label><input class="inp" id="ljCidade" maxlength="80" autocomplete="address-level2" required>
-      <label class="lbl" for="ljUf">Estado</label><select class="inp" id="ljUf" required><option value="">Escolha</option>${MKT_UFS.map(u => `<option>${u}</option>`).join('')}</select>
-      <label class="lbl" for="ljTel">Telefone / WhatsApp</label><input class="inp" id="ljTel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
-      <label class="lbl" for="ljInsta">Instagram da loja</label><input class="inp" id="ljInsta" placeholder="@sualoja" maxlength="60" autocapitalize="off" required>
-      <span class="lbl">Marcas de interesse <span class="mut" style="text-transform:none;font-weight:500">(pode marcar várias)</span></span>
+      <label class="lbl" for="ljLoja">Nome da loja <i class="obr">*</i></label><input class="inp" id="ljLoja" maxlength="120" autocomplete="organization" required>
+      <label class="lbl" for="ljCidade">Cidade <i class="obr">*</i></label><input class="inp" id="ljCidade" maxlength="80" autocomplete="address-level2" required>
+      <label class="lbl" for="ljUf">Estado <i class="obr">*</i></label><select class="inp" id="ljUf" required><option value="">Escolha</option>${MKT_UFS.map(u => `<option>${u}</option>`).join('')}</select>
+      <label class="lbl" for="ljTel">Telefone / WhatsApp <i class="obr">*</i></label><input class="inp" id="ljTel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
+      <label class="lbl" for="ljInsta">Instagram da loja <i class="obr">*</i></label><input class="inp" id="ljInsta" placeholder="@sualoja" maxlength="60" autocapitalize="off" required>
+      <span class="lbl">Marcas de interesse <i class="obr">*</i> <span class="mut" style="text-transform:none;font-weight:500">(pode marcar várias)</span></span>
       <div class="mkmarcas">${MKT_MARCAS.map(m => `<label class="mkm"><input type="checkbox" value="${esc(m)}"><span>${esc(m)}</span></label>`).join('')}</div>
       <input id="ljSite" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
-      <div style="height:18px"></div><button class="btn" type="submit">Enviar cadastro</button>
+      <p class="mut small" style="margin:14px 0 0"><i class="obr">*</i> Campos obrigatórios</p>
+      <div style="height:12px"></div><button class="btn" type="submit">Enviar cadastro</button>
     </form>
     ${lj.msg ? `<div class="err">${esc(lj.msg)}</div>` : ''}
   </main>`);
@@ -651,7 +652,8 @@ POS.lojista = () => {
     const g = k => document.getElementById('lj' + k).value;
     const marcas = [...f.querySelectorAll('.mkm input:checked')].map(x => x.value);
     lj.d = { Loja: g('Loja'), Cidade: g('Cidade'), Uf: g('Uf'), Tel: g('Tel'), Insta: g('Insta'), marcas };
-    if (!marcas.length) { lj.msg = 'Escolha pelo menos uma marca de interesse.'; return render(); }
+    const falta = !g('Loja').trim() ? 'Informe o nome da loja.' : !g('Cidade').trim() ? 'Informe a cidade.' : !g('Uf') ? 'Escolha o estado.' : dig(g('Tel')).length < 10 ? 'Informe o telefone com DDD.' : !g('Insta').replace(/[@\s]/g, '') ? 'Informe o Instagram da loja.' : !marcas.length ? 'Escolha pelo menos uma marca de interesse.' : '';
+    if (falta) { lj.msg = falta; return render(); }
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
     try {
       await api('cadastrarLojista', { loja: g('Loja'), cidade: g('Cidade'), uf: g('Uf'), tel: g('Tel'), insta: g('Insta'), site: g('Site'), marcas });
