@@ -629,6 +629,7 @@ TELAS.lojista = () => topo('Cadastre-se', 'login') + (lj.ok ? `<main class="main
     <p class="mut" style="margin-top:0">Preencha os dados da sua loja e escolha as marcas que interessam. A Collab Paradise entra em contato.</p>
     <form id="fLoj">
       <label class="lbl" for="ljLoja">Nome da loja <i class="obr">*</i></label><input class="inp" id="ljLoja" maxlength="120" autocomplete="organization" required>
+      <label class="lbl" for="ljComprador">Nome do comprador <i class="obr">*</i></label><input class="inp" id="ljComprador" maxlength="80" autocomplete="name" required>
       <label class="lbl" for="ljCidade">Cidade <i class="obr">*</i></label><input class="inp" id="ljCidade" maxlength="80" autocomplete="address-level2" required>
       <label class="lbl" for="ljUf">Estado <i class="obr">*</i></label><select class="inp" id="ljUf" required><option value="">Escolha</option>${MKT_UFS.map(u => `<option>${u}</option>`).join('')}</select>
       <label class="lbl" for="ljTel">Telefone / WhatsApp <i class="obr">*</i></label><input class="inp" id="ljTel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
@@ -644,19 +645,19 @@ TELAS.lojista = () => topo('Cadastre-se', 'login') + (lj.ok ? `<main class="main
 POS.lojista = () => {
   const f = document.getElementById('fLoj'); if (!f) return;
   const v = lj.d || {};
-  ['Loja', 'Cidade', 'Uf', 'Tel', 'Insta'].forEach(k => { const el = document.getElementById('lj' + k); if (v[k]) el.value = v[k]; });
+  ['Loja', 'Comprador', 'Cidade', 'Uf', 'Tel', 'Insta'].forEach(k => { const el = document.getElementById('lj' + k); if (v[k]) el.value = v[k]; });
   (v.marcas || []).forEach(m => { const c = f.querySelector(`.mkm input[value="${m}"]`); if (c) c.checked = true; });
   const t = document.getElementById('ljTel'); t.addEventListener('input', () => { t.value = fmtTel(t.value); });
   f.addEventListener('submit', async ev => {
     ev.preventDefault();
     const g = k => document.getElementById('lj' + k).value;
     const marcas = [...f.querySelectorAll('.mkm input:checked')].map(x => x.value);
-    lj.d = { Loja: g('Loja'), Cidade: g('Cidade'), Uf: g('Uf'), Tel: g('Tel'), Insta: g('Insta'), marcas };
-    const falta = !g('Loja').trim() ? 'Informe o nome da loja.' : !g('Cidade').trim() ? 'Informe a cidade.' : !g('Uf') ? 'Escolha o estado.' : dig(g('Tel')).length < 10 ? 'Informe o telefone com DDD.' : !g('Insta').replace(/[@\s]/g, '') ? 'Informe o Instagram da loja.' : !marcas.length ? 'Escolha pelo menos uma marca de interesse.' : '';
+    lj.d = { Loja: g('Loja'), Comprador: g('Comprador'), Cidade: g('Cidade'), Uf: g('Uf'), Tel: g('Tel'), Insta: g('Insta'), marcas };
+    const falta = !g('Loja').trim() ? 'Informe o nome da loja.' : !g('Comprador').trim() ? 'Informe o nome do comprador.' : !g('Cidade').trim() ? 'Informe a cidade.' : !g('Uf') ? 'Escolha o estado.' : dig(g('Tel')).length < 10 ? 'Informe o telefone com DDD.' : !g('Insta').replace(/[@\s]/g, '') ? 'Informe o Instagram da loja.' : !marcas.length ? 'Escolha pelo menos uma marca de interesse.' : '';
     if (falta) { lj.msg = falta; return render(); }
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
     try {
-      await api('cadastrarLojista', { loja: g('Loja'), cidade: g('Cidade'), uf: g('Uf'), tel: g('Tel'), insta: g('Insta'), site: g('Site'), marcas });
+      await api('cadastrarLojista', { loja: g('Loja'), comprador: g('Comprador'), cidade: g('Cidade'), uf: g('Uf'), tel: g('Tel'), insta: g('Insta'), site: g('Site'), marcas });
       lj = { ok: true, msg: '' };
     } catch (e) { lj.msg = e.message; }
     render();
@@ -668,7 +669,7 @@ let MKD = null, mkPode = false, mkf = { q: '', marca: '', sit: '' };
 const mkWa = t => { let d = dig(t); if (d.length === 10 || d.length === 11) d = '55' + d; return 'https://wa.me/' + d; };
 function mkFiltrados() {
   const q = mkf.q.toLowerCase();
-  return MKD.cadastros.filter(c => (!q || (c.loja + ' ' + c.cidade + ' ' + c.uf + ' ' + c.insta + ' ' + c.tel).toLowerCase().includes(q)) && (!mkf.marca || c.marcas.includes(mkf.marca)) && (!mkf.sit || c.situacao === mkf.sit));
+  return MKD.cadastros.filter(c => (!q || (c.loja + ' ' + (c.comprador || '') + ' ' + c.cidade + ' ' + c.uf + ' ' + c.insta + ' ' + c.tel).toLowerCase().includes(q)) && (!mkf.marca || c.marcas.includes(mkf.marca)) && (!mkf.sit || c.situacao === mkf.sit));
 }
 function mkLista() {
   const el = document.getElementById('mkLista'), n = document.getElementById('mkN');
@@ -679,7 +680,7 @@ function mkCards() {
   const f = mkFiltrados();
   return f.length ? f.map(c => `<div class="card mkc">
       <div class="mkh"><b>${esc(c.loja)}</b><span class="mut small">${esc(c.data)}</span></div>
-      <div class="mut small">${esc(c.cidade)}/${esc(c.uf)}</div>
+      <div class="mut small">${c.comprador ? 'Comprador: ' + esc(c.comprador) + ' · ' : ''}${esc(c.cidade)}/${esc(c.uf)}</div>
       <div class="mkct"><a href="${mkWa(c.tel)}" target="_blank" rel="noopener">WhatsApp ${esc(c.tel)}</a><a href="https://instagram.com/${encodeURIComponent(c.insta.replace(/^@/, ''))}" target="_blank" rel="noopener">${esc(c.insta)}</a></div>
       <div>${c.marcas.map(m => `<span class="chip">${esc(m)}</span>`).join(' ')}</div>
       <div class="mkf"><select class="inp" data-mksit="${c.linha}" aria-label="Situação">${MKD.situacoes.map(s => `<option${s === c.situacao ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><input class="inp" data-mkobs="${c.linha}" value="${esc(c.obs)}" placeholder="anotação" aria-label="Observação"></div>
