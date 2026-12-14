@@ -665,11 +665,35 @@ POS.lojista = () => {
 };
 
 /* ---------- Marketing: lojistas que se cadastraram (master e quem ele liberar) ---------- */
-let MKD = null, mkPode = false, mkf = { q: '', marca: '', sit: '' };
+let MKD = null, mkPode = false, mkf = { q: '', marca: '', sit: '', resp: '', ver: 'meus' };
+const mkVerMeus = () => MKD.eu && (!MKD.distribui || mkf.ver === 'meus');
+const mkNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const mkFalta = c => c.marcas.some(m => !(c.resp || {})[m]);
+const mkRepDe = e => (MKD.reps || []).find(r => r.email === e);
+const mkNomeRep = e => e === MKD.eu ? 'você' : ((mkRepDe(e) || {}).nome || e);
+function mkWaRep(c, m) {
+  const r = mkRepDe(c.resp[m]) || { nome: '' };
+  return 'https://wa.me/?text=' + encodeURIComponent('Olá' + (r.nome ? ', ' + r.nome.split(' ')[0] : '') + '! Novo lead ' + m + ' para você entrar em contato:\n' + c.loja + (c.comprador ? ' (comprador: ' + c.comprador + ')' : '') + '\n' + c.cidade + '/' + c.uf + '\nTelefone/WhatsApp: ' + c.tel + '\nInstagram: ' + c.insta);
+}
+function mkSelResp(c, m) {
+  const n = mkNorm(m), reps = MKD.reps || [], v = c.resp[m] || '';
+  const at = reps.filter(r => r.marcas.includes('*') || r.marcas.some(x => { const k = mkNorm(x); return k === n || (k.length > 2 && (k.includes(n) || n.includes(k))); })), ou = reps.filter(r => !at.includes(r));
+  const op = r => `<option value="${esc(r.email)}"${r.email === v ? ' selected' : ''}>${esc(r.nome || r.email)}</option>`;
+  return `<select class="inp mkresp${v ? '' : ' falta'}" data-mkl="${c.linha}" data-mkm="${esc(m)}" aria-label="Responsável ${esc(m)}"><option value="">Escolher representante</option>${at.length ? `<optgroup label="Atendem ${esc(m)}">${at.map(op).join('')}</optgroup>` : ''}${ou.length ? `<optgroup label="Outros representantes">${ou.map(op).join('')}</optgroup>` : ''}</select>`;
+}
+function mkMarcasCel(c) {
+  return c.marcas.map(m => `<div class="mkmr"><span class="chip">${esc(m)}</span>${MKD.distribui ? mkSelResp(c, m) + (c.resp[m] ? `<a class="mkwa" href="${mkWaRep(c, m)}" target="_blank" rel="noopener">Avisar no WhatsApp</a>` : '') : `<span class="mut small">${c.resp[m] ? esc(mkNomeRep(c.resp[m])) : 'sem responsável'}</span>`}</div>`).join('');
+}
+async function mkResp(linha, marca, email) {
+  const c = MKD && MKD.cadastros.find(x => x.linha === linha); if (!c) return;
+  try { const r = await api('salvarResponsavel', S.token, linha, marca, email); c.resp = r.resp; toast(!email ? 'Responsável retirado' : r.avisado ? 'Salvo. ' + mkNomeRep(email) + ' recebeu um e-mail com o lead.' : 'Salvo'); }
+  catch (e) { toast(e.message); }
+  render();
+}
 const mkWa = t => { let d = dig(t); if (d.length === 10 || d.length === 11) d = '55' + d; return 'https://wa.me/' + d; };
 function mkFiltrados() {
   const q = mkf.q.toLowerCase();
-  return MKD.cadastros.filter(c => (!q || (c.loja + ' ' + (c.comprador || '') + ' ' + c.cidade + ' ' + c.uf + ' ' + c.insta + ' ' + c.tel).toLowerCase().includes(q)) && (!mkf.marca || c.marcas.includes(mkf.marca)) && (!mkf.sit || c.situacao === mkf.sit));
+  return MKD.cadastros.filter(c => (!mkVerMeus() || Object.values(c.resp || {}).includes(MKD.eu)) && (!q || (c.loja + ' ' + (c.comprador || '') + ' ' + c.cidade + ' ' + c.uf + ' ' + c.insta + ' ' + c.tel).toLowerCase().includes(q)) && (!mkf.marca || c.marcas.includes(mkf.marca)) && (!mkf.sit || c.situacao === mkf.sit) && (!mkf.resp || (mkf.resp === '-' ? mkFalta(c) : Object.values(c.resp || {}).includes(mkf.resp))));
 }
 function mkLista() {
   const el = document.getElementById('mkLista'), n = document.getElementById('mkN');
@@ -682,8 +706,8 @@ function mkCards() {
       <div class="mkh"><b>${esc(c.loja)}</b><span class="mut small">${esc(c.data)}</span></div>
       <div class="mut small">${c.comprador ? 'Comprador: ' + esc(c.comprador) + ' · ' : ''}${esc(c.cidade)}/${esc(c.uf)}</div>
       <div class="mkct"><a href="${mkWa(c.tel)}" target="_blank" rel="noopener">WhatsApp ${esc(c.tel)}</a><a href="https://instagram.com/${encodeURIComponent(c.insta.replace(/^@/, ''))}" target="_blank" rel="noopener">${esc(c.insta)}</a></div>
-      <div>${c.marcas.map(m => `<span class="chip">${esc(m)}</span>`).join(' ')}</div>
-      <div class="mkf"><select class="inp" data-mksit="${c.linha}" aria-label="Situação">${MKD.situacoes.map(s => `<option${s === c.situacao ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><input class="inp" data-mkobs="${c.linha}" value="${esc(c.obs)}" placeholder="anotação" aria-label="Observação"></div>
+      <div class="mkms">${mkMarcasCel(c)}</div>
+      <div class="mkf"><select class="inp mkav${c.aval ? ' av-' + mkNorm(c.aval) : ''}" data-mkav="${c.linha}" aria-label="Avaliação da loja"><option value="">Avaliar a loja</option>${(MKD.avaliacoes || []).map(a => `<option${a === c.aval ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select><select class="inp" data-mksit="${c.linha}" aria-label="Situação">${MKD.situacoes.map(s => `<option${s === c.situacao ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div><input class="inp mkobs" data-mkobs="${c.linha}" value="${esc(c.obs)}" placeholder="anotação" aria-label="Observação">
     </div>`).join('') : `<div class="empty">${MKD.cadastros.length ? 'Nenhum cadastro com esses filtros.' : 'Nenhum lojista se cadastrou ainda.'}</div>`;
 }
 TELAS.mkt = () => {
@@ -692,20 +716,24 @@ TELAS.mkt = () => {
     return topo('Marketing', 'home') + '<div class="spin"></div>';
   }
   const L = MKD.cadastros, cont = s => L.filter(c => c.situacao === s).length;
-  const sel = (id, opts, v, todos) => `<select class="inp" id="${id}"><option value="">${todos}</option>${opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const sel = (id, opts, v, todos) => `<select class="inp" id="${id}"><option value="">${todos}</option>${opts.map(o => { const [val, txt] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(txt)}</option>`; }).join('')}</select>`;
+  const falta = L.filter(mkFalta).length;
   let lib = '';
   if (MKD.master) {
     const pessoas = ((D && D.reps) || []).filter(r => r.ativo !== false).map(r => ({ e: r.email, n: r.nome, t: 'Representante' }))
       .concat(((D && D.backoffice) || []).filter(r => r.ativo !== false).map(r => ({ e: r.email, n: r.nome, t: 'Backoffice' })));
-    lib = `<div class="sec-t"><b>Quem mais pode ver</b></div><p class="mut small" style="margin-top:0">Marque quem você libera. A pessoa vê esta lista quando entrar na Central ou no app.</p>
+    lib = `<div class="sec-t"><b>Quem mais pode ver e distribuir</b></div><p class="mut small" style="margin-top:0">Marque quem você libera. A pessoa vê todos os cadastros e escolhe os responsáveis. O representante escolhido vê os leads dele mesmo sem estar marcado aqui.</p>
       ${pessoas.length ? `<div class="list">${pessoas.map(p => `<label class="item"><input type="checkbox" data-mke="${esc(p.e)}"${MKD.liberados.includes(p.e) ? ' checked' : ''}><span class="t"><b>${esc(p.n || p.e)}</b><span class="s">${p.t} · ${esc(p.e)}</span></span></label>`).join('')}</div>
       <div style="height:10px"></div><button class="btn" data-mklib="1">Salvar liberações</button>` : `<div class="empty small">Nenhum representante ou backoffice cadastrado.</div>`}
       ${MKD.planilha ? `<p style="text-align:center;margin-top:16px"><a href="${esc(MKD.planilha)}" target="_blank" rel="noopener">Abrir a planilha no Google Drive ↗</a></p>` : ''}`;
   }
   return topo('Marketing', 'home') + `<main class="main">
-    <div class="mkkpi"><div><b>${L.length}</b><small>cadastros</small></div>${MKD.situacoes.map(s => `<div><b>${cont(s)}</b><small>${esc(s)}</small></div>`).join('')}</div>
-    <div class="search"><input class="inp" id="mkBusca" placeholder="Buscar loja, cidade, Instagram ou telefone" value="${esc(mkf.q)}"></div>
+    ${MKD.eu && MKD.distribui ? `<div class="seg" style="margin-bottom:10px"><button data-mkver="meus" class="${mkf.ver === 'meus' ? 'on' : ''}">Meus leads</button><button data-mkver="geral" class="${mkf.ver === 'geral' ? 'on' : ''}">Geral</button></div>` : ''}
+    <p class="mut small" style="margin-top:0">${MKD.distribui ? 'Em cada marca, escolha o representante que vai entrar em contato: ele recebe um e-mail na hora.' : 'Lojistas que a Collab passou para você entrar em contato.'}</p>
+    <div class="mkkpi"><div><b>${L.length}</b><small>${MKD.distribui ? 'cadastros' : 'leads seus'}</small></div>${MKD.distribui ? `<div class="${falta ? 'alerta' : ''}"><b>${falta}</b><small>falta responsável</small></div>` : ''}${MKD.situacoes.map(s => `<div><b>${cont(s)}</b><small>${esc(s)}</small></div>`).join('')}</div>
+    <div class="search"><input class="inp" id="mkBusca" placeholder="Buscar loja, comprador, cidade, Instagram ou telefone" value="${esc(mkf.q)}"></div>
     <div class="mkf" style="margin:8px 0 4px">${sel('mkMarca', MKD.marcas, mkf.marca, 'Todas as marcas')}${sel('mkSit', MKD.situacoes, mkf.sit, 'Todas as situações')}</div>
+    ${MKD.distribui ? `<div style="margin-bottom:4px">${sel('mkResp', [['-', 'Falta responsável']].concat((MKD.reps || []).map(r => [r.email, r.nome || r.email])), mkf.resp, 'Todos os responsáveis')}</div>` : ''}
     <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px"><span class="mut small" id="mkN">${mkFiltrados().length} de ${L.length}</span><button class="lnk" data-mkatual="1">Atualizar</button></div>
     <div id="mkLista">${mkCards()}</div>
     ${lib}
@@ -714,8 +742,8 @@ TELAS.mkt = () => {
 POS.mkt = () => { const i = document.getElementById('mkBusca'); if (i) i.addEventListener('input', () => { mkf.q = i.value; mkLista(); }); };
 async function mkSalvar(linha, mud) {
   const c = MKD && MKD.cadastros.find(x => x.linha === linha); if (!c) return;
-  const sit = mud.situacao || c.situacao, obs = mud.obs != null ? mud.obs : c.obs;
-  try { await api('salvarMarketing', S.token, linha, sit, obs); c.situacao = sit; c.obs = obs; toast('Salvo'); if (mud.situacao) render(); }
+  const sit = mud.situacao || c.situacao, obs = mud.obs != null ? mud.obs : c.obs, av = mud.aval != null ? mud.aval : (c.aval || '');
+  try { await api('salvarMarketing', S.token, linha, sit, obs, av); c.situacao = sit; c.obs = obs; c.aval = av; toast('Salvo'); if (mud.situacao || mud.aval != null) render(); }
   catch (e) { toast(e.message); }
 }
 async function mkLiberar() {
@@ -724,10 +752,13 @@ async function mkLiberar() {
 }
 $app.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.dataset.mksit) mkSalvar(+t.dataset.mksit, { situacao: t.value });
+  if (t.dataset.mkav) mkSalvar(+t.dataset.mkav, { aval: t.value });
+  else if (t.dataset.mksit) mkSalvar(+t.dataset.mksit, { situacao: t.value });
   else if (t.dataset.mkobs) mkSalvar(+t.dataset.mkobs, { obs: t.value });
   else if (t.id === 'mkMarca') { mkf.marca = t.value; mkLista(); }
   else if (t.id === 'mkSit') { mkf.sit = t.value; mkLista(); }
+  else if (t.id === 'mkResp') { mkf.resp = t.value; mkLista(); }
+  else if (t.dataset.mkl) mkResp(+t.dataset.mkl, t.dataset.mkm, t.value);
 });
 
 /* ---------- Estoques: enviar a planilha/PDF e atualizar o catálogo (master e backoffice com "estoques") ---------- */
@@ -824,6 +855,7 @@ $app.addEventListener('click', ev => {
   if (b.dataset.estconf) return estConfirmar(b.dataset.estconf);
   if (b.dataset.estcanc) { estMostra(b.dataset.estcanc, ''); return; }
   if (b.dataset.estatual) { EST = null; estOut = {}; return render(); }
+  if (b.dataset.mkver) { mkf.ver = b.dataset.mkver; return render(); }
   if (b.dataset.mklib) return mkLiberar();
   if (b.dataset.mkatual) { MKD = null; return render(); }
   if (b.dataset.go && /^#cadastr/i.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
