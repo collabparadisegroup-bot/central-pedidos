@@ -665,7 +665,8 @@ POS.lojista = () => {
 };
 
 /* ---------- Marketing: lojistas que se cadastraram (master e quem ele liberar) ---------- */
-let MKD = null, mkPode = false, mkf = { q: '', marca: '', sit: '', resp: '' };
+let MKD = null, mkPode = false, mkf = { q: '', marca: '', sit: '', resp: '', ver: 'meus' };
+const mkVerMeus = () => MKD.eu && (!MKD.distribui || mkf.ver === 'meus');
 const mkNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const mkFalta = c => c.marcas.some(m => !(c.resp || {})[m]);
 const mkRepDe = e => (MKD.reps || []).find(r => r.email === e);
@@ -692,7 +693,7 @@ async function mkResp(linha, marca, email) {
 const mkWa = t => { let d = dig(t); if (d.length === 10 || d.length === 11) d = '55' + d; return 'https://wa.me/' + d; };
 function mkFiltrados() {
   const q = mkf.q.toLowerCase();
-  return MKD.cadastros.filter(c => (!q || (c.loja + ' ' + (c.comprador || '') + ' ' + c.cidade + ' ' + c.uf + ' ' + c.insta + ' ' + c.tel).toLowerCase().includes(q)) && (!mkf.marca || c.marcas.includes(mkf.marca)) && (!mkf.sit || c.situacao === mkf.sit) && (!mkf.resp || (mkf.resp === '-' ? mkFalta(c) : Object.values(c.resp || {}).includes(mkf.resp))));
+  return MKD.cadastros.filter(c => (!mkVerMeus() || Object.values(c.resp || {}).includes(MKD.eu)) && (!q || (c.loja + ' ' + (c.comprador || '') + ' ' + c.cidade + ' ' + c.uf + ' ' + c.insta + ' ' + c.tel).toLowerCase().includes(q)) && (!mkf.marca || c.marcas.includes(mkf.marca)) && (!mkf.sit || c.situacao === mkf.sit) && (!mkf.resp || (mkf.resp === '-' ? mkFalta(c) : Object.values(c.resp || {}).includes(mkf.resp))));
 }
 function mkLista() {
   const el = document.getElementById('mkLista'), n = document.getElementById('mkN');
@@ -727,6 +728,7 @@ TELAS.mkt = () => {
       ${MKD.planilha ? `<p style="text-align:center;margin-top:16px"><a href="${esc(MKD.planilha)}" target="_blank" rel="noopener">Abrir a planilha no Google Drive ↗</a></p>` : ''}`;
   }
   return topo('Marketing', 'home') + `<main class="main">
+    ${MKD.eu && MKD.distribui ? `<div class="seg" style="margin-bottom:10px"><button data-mkver="meus" class="${mkf.ver === 'meus' ? 'on' : ''}">Meus leads</button><button data-mkver="geral" class="${mkf.ver === 'geral' ? 'on' : ''}">Geral</button></div>` : ''}
     <p class="mut small" style="margin-top:0">${MKD.distribui ? 'Em cada marca, escolha o representante que vai entrar em contato: ele recebe um e-mail na hora.' : 'Lojistas que a Collab passou para você entrar em contato.'}</p>
     <div class="mkkpi"><div><b>${L.length}</b><small>${MKD.distribui ? 'cadastros' : 'leads seus'}</small></div>${MKD.distribui ? `<div class="${falta ? 'alerta' : ''}"><b>${falta}</b><small>falta responsável</small></div>` : ''}${MKD.situacoes.map(s => `<div><b>${cont(s)}</b><small>${esc(s)}</small></div>`).join('')}</div>
     <div class="search"><input class="inp" id="mkBusca" placeholder="Buscar loja, comprador, cidade, Instagram ou telefone" value="${esc(mkf.q)}"></div>
@@ -853,6 +855,7 @@ $app.addEventListener('click', ev => {
   if (b.dataset.estconf) return estConfirmar(b.dataset.estconf);
   if (b.dataset.estcanc) { estMostra(b.dataset.estcanc, ''); return; }
   if (b.dataset.estatual) { EST = null; estOut = {}; return render(); }
+  if (b.dataset.mkver) { mkf.ver = b.dataset.mkver; return render(); }
   if (b.dataset.mklib) return mkLiberar();
   if (b.dataset.mkatual) { MKD = null; return render(); }
   if (b.dataset.go && /^#cadastr/i.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
