@@ -106,3 +106,8 @@ label.item{cursor:pointer;gap:10px}label.item input{width:20px;height:20px;accen
 .mkkpi div.alerta{border-color:#e0a34a;background:#fffaf2}
 .mkobs{margin-top:8px;padding:10px;font-size:14px}
 .mkav.av-ruim{border-color:#d33;background:#fdeaea;color:#8a0004}.mkav.av-regular{border-color:#e0a34a;background:#fffaf2;color:#8a5a00}.mkav.av-boa{border-color:#2f8f4e;background:#e8f5ec;color:#1f7a3a}
+.mkmb{border:1px solid #ece9e3;border-radius:12px;padding:8px;background:#fbfaf8}
+.mkmb.so{background:transparent;border-style:dashed}
+.mkmb .mkf{margin-top:8px}
+.mkmb .mkobs{margin-top:8px}
+.mksit.sit-viroucliente{border-color:#2f8f4e;color:#1f7a3a}.mksit.sit-seminteresse{color:#8a8580}
