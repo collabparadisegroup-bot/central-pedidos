@@ -163,7 +163,7 @@ const PedidosTela = (function () {
   function painel() {
     const anos = unicos(p => p.data.slice(0, 4)).reverse(), reps = [...new Map(D.pedidos.map(p => [p.repEmail, p.rep])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
     const cols = [...new Set(D.pedidos.filter(p => !fil.marca || p.marca === fil.marca).map(p => p.colecao))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    return `<div class="p-top">${D.pode.lanca ? '<button class="p-b pri" type="button" data-p="novo">+ Lançar pedido</button>' : ''}<button class="p-b" type="button" data-p="recarrega">Atualizar</button>${D.planilha ? `<a class="p-b" href="${esc(D.planilha)}" target="_blank" rel="noopener">Abrir planilha ↗</a>` : ''}</div>
+    return `<div class="p-top">${D.pode.lanca ? '<button class="p-b pri" type="button" data-p="novo">+ Lançar pedido</button>' : ''}${D.pode.metas ? '<button class="p-b pri" type="button" data-p="mnova">+ Lançar meta da coleção</button>' : ''}<button class="p-b" type="button" data-p="recarrega">Atualizar</button>${D.planilha ? `<a class="p-b" href="${esc(D.planilha)}" target="_blank" rel="noopener">Abrir planilha ↗</a>` : ''}</div>
       <div class="p-fil"><input class="p-i p-bus" data-f="q" placeholder="Buscar cliente, CNPJ ou nº do pedido" aria-label="Buscar" value="${esc(fil.q)}">
       ${sel('per', fil.per, 'Todo o período', [['mes', 'Este mês'], ['ant', 'Mês passado']].concat(anos.map(a => [a, 'Ano de ' + a])))}
       ${D.pode.todos ? sel('rep', fil.rep, 'Todos os representantes', reps) : ''}${sel('marca', fil.marca, 'Todas as marcas', unicos(p => p.marca).map(m => [m, m]))}${sel('col', fil.col, 'Todas as coleções', cols.map(m => [m, m]))}</div>
@@ -207,7 +207,7 @@ const PedidosTela = (function () {
   }
   const prog = (v, m) => `<span class="p-t"><i class="${m > 0 && v >= m ? 'ok' : ''}" style="width:${Math.min(100, m > 0 ? v / m * 100 : 0).toFixed(1)}%"></i></span>`;
   function metaLista() {
-    return `<div class="p-top">${D.pode.metas ? '<button class="p-b pri" type="button" data-p="mnova">+ Nova meta de coleção</button>' : ''}<button class="p-b" type="button" data-p="recarrega">Atualizar</button></div>`
+    return `<div class="p-top">${D.pode.metas ? '<button class="p-b pri" type="button" data-p="mnova">+ Lançar meta da coleção</button>' : ''}<button class="p-b" type="button" data-p="recarrega">Atualizar</button></div>`
       + (D.metas.length ? `<div class="p-pan">${D.metas.map(m => { const c = calcula(m); return `<button type="button" class="p-card p-met" data-p="mabre" data-v="${esc(m.id)}"><span class="p-m">${esc(m.marca)}</span><h3>${esc(m.colecao)}</h3><span class="p-l"><b>${din0(c.val)}</b><b>${pc(c.val, m.meta)}%</b></span>${prog(c.val, m.meta)}<span class="p-m">meta de ${din0(m.meta)}<br>${c.at} de ${c.cli.length} clientes atendidos</span></button>`; }).join('')}</div>` : '<div class="p-vz">Nenhuma meta cadastrada ainda.</div>');
   }
   const SIT = { falta: 'Falta atender', atend: 'Atendido', bateu: 'Bateu a meta' };
@@ -239,7 +239,7 @@ const PedidosTela = (function () {
   const mLinhas = () => mVis().map(k => { const c = MF.cli[k]; return `<div class="p-ml${c.on ? '' : ' off'}"><label><input type="checkbox" data-mc="on" data-k="${k}"${c.on ? ' checked' : ''}> <span><b>${esc(c.nome)}</b><br><span class="p-m">${esc(c.cidade)}${c.antes != null ? (c.cidade ? ' · ' : '') + (c.antes ? 'comprou ' + din0(c.antes) : 'não comprou') : ''}</span></span></label><select class="p-i" data-mc="rep" data-k="${k}" aria-label="Responsável por ${esc(c.nome)}"${c.on ? '' : ' disabled'}>${opRep(c.rep)}</select><input class="p-i" data-mc="meta" data-k="${k}" inputmode="decimal" placeholder="Meta R$" aria-label="Meta de ${esc(c.nome)}" value="${esc(c.meta)}"${c.on ? '' : ' disabled'}></div>`; }).join('') || '<div class="p-vz">Nenhum cliente encontrado.</div>';
   function formMeta() {
     const marcas = D.marcas.map(m => m.nome), cols = (D.marcas.find(m => m.nome === MF.marca) || { colecoes: [] }).colecoes;
-    return `<div class="p-top"><button class="p-b" type="button" data-p="mvolta">‹ Voltar</button><h3 style="margin:0">${MF.id ? 'Editar meta' : 'Nova meta de coleção'}</h3></div>
+    return `<div class="p-top"><button class="p-b" type="button" data-p="mvolta">‹ Voltar</button><h3 style="margin:0">${MF.id ? 'Editar meta' : 'Lançar meta da coleção'}</h3></div>
       <form class="p-form p-card" novalidate>
       <label><span>Marca <em>*</em></span><select class="p-i" data-m="marca"><option value="">Escolha</option>${marcas.map(m => `<option${m === MF.marca ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
       <label><span>Coleção <em>*</em></span><input class="p-i" data-m="colecao" list="metCol" autocomplete="off" placeholder="Escolha ou digite" value="${esc(MF.colecao)}"><datalist id="metCol">${cols.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
@@ -524,7 +524,7 @@ const PedidosTela = (function () {
     const a = b.dataset.p, v = b.dataset.v;
     if (a === 'recarrega') { D = null; F = null; return carregar(); }
     if (a === 'aba') { aba = v; MA = ''; return desenha(); }
-    if (a === 'mnova') return abreMeta(null);
+    if (a === 'mnova') { aba = 'met'; return abreMeta(null); }
     if (a === 'mbase') { abreMeta(null); MF.marca = rl.marca; MF.base = cn(rl.marca) + '|' + cn(rl.col); aba = 'met'; return aplicaBase(); }
     if (a === 'aplica') return aplicaBase();
     if (a === 'xlsx' || a === 'pdf') return baixa(a);
