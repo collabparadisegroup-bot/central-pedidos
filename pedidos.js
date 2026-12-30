@@ -55,6 +55,11 @@ const PedidosTela = (function () {
 .ped .p-add:focus-within{outline:2px solid #ad0005}
 .ped .p-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:grid;place-items:center;padding:16px}
 .ped .p-ov>div{width:100%;max-width:560px;max-height:86vh;overflow:auto}.ped .p-ov .p-l{align-items:center;margin-bottom:12px}.ped .p-ov img{max-width:100%;border-radius:8px;margin-top:6px}
+.ped .p-rt{margin-bottom:12px}.ped .p-sc{overflow-x:auto}.ped .p-rt table{width:100%;border-collapse:collapse;font-size:13px}
+.ped .p-rt th{text-align:right;font-size:12px;color:#555;padding:6px 10px;border-bottom:1px solid #d5d1ca;white-space:nowrap}.ped .p-rt td{padding:8px 10px;border-bottom:1px solid #efece6;text-align:right;white-space:nowrap}
+.ped .p-rt th.t,.ped .p-rt td.t{text-align:left}.ped .p-rt th:first-child,.ped .p-rt td:first-child{padding-left:0}
+.ped .p-base{background:#f6f5f3;border-radius:10px;padding:12px}.ped .p-cre{display:flex;align-items:center;gap:8px}.ped .p-form .p-cre span{margin:0;white-space:nowrap}
+.ped .p-nav{overflow-x:auto}.ped .p-nav button{white-space:nowrap}
 .ped .p-t i.ok{background:#1f7a3a}
 .ped .p-nav{display:flex;gap:4px;border-bottom:1px solid #e3e1dc;margin-bottom:14px}
 .ped .p-nav button{border:0;background:none;padding:10px 12px;font-weight:700;color:#6b6b6b;border-bottom:3px solid transparent;cursor:pointer;font-size:15px}
@@ -69,10 +74,11 @@ const PedidosTela = (function () {
 .ped .p-ml label{grid-column:1/-1;display:flex;gap:9px;align-items:center}.ped .p-ml label>span{margin:0;font-size:14px;font-weight:400;color:#141414}
 .ped .p-ml input[type=checkbox]{width:18px;height:18px;accent-color:#ad0005;flex:none}.ped .p-ml.off{opacity:.55}
 @container (min-width:640px){
-.ped .p-ml{grid-template-columns:1.6fr 1.2fr .9fr}.ped .p-ml label{grid-column:auto}.ped .p-lote{grid-template-columns:1fr 1fr}.ped .p-sit button{flex:0 1 auto;font-size:14px;padding:9px 14px}
+.ped .p-ml{grid-template-columns:1.6fr 1.2fr .9fr}.ped .p-ml label{grid-column:auto}.ped .p-lote{grid-template-columns:1fr 1fr}.ped .p-base .p-lote{grid-template-columns:1.4fr 1fr auto}.ped .p-sit button{flex:0 1 auto;font-size:14px;padding:9px 14px}
 .ped .p-kpi{grid-template-columns:repeat(4,1fr)}.ped .p-form{grid-template-columns:1fr 1fr}.ped .p-form .p-w{grid-column:1/-1}
 .ped .p-fil{grid-template-columns:repeat(4,1fr)}}
 @container (min-width:900px){
+.ped .p-fil.p-frel{grid-template-columns:repeat(3,1fr)}
 .ped .p-i{font-size:14px;height:42px}.ped .p-kpi b{font-size:30px}
 .ped .p-pan{grid-template-columns:repeat(3,1fr);align-items:start}
 .ped .p-fil{grid-template-columns:1.6fr repeat(4,1fr)}.ped .p-fil .p-bus{grid-column:auto}
@@ -101,12 +107,13 @@ const PedidosTela = (function () {
     return s === '' ? NaN : Number(s);
   }
   let B = null, O = null, T = '', D = null, F = null, msg = '', conf = false, ocupado = false, lim = 60;
+  let rl = { marca: '', col: '', per: '' };
   let aba = 'ped', MA = '', MF = null, mq = '', mf = { q: '', rep: '', sit: '' };
   let fil = { q: '', per: '', rep: '', marca: '', col: '', can: false };
 
   function abrir(box, opts) {
     if (!document.getElementById('pedCss')) { const s = document.createElement('style'); s.id = 'pedCss'; s.textContent = CSS; document.head.appendChild(s); }
-    if (T !== opts.token) { D = null; F = null; MF = null; MA = ''; aba = 'ped'; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
+    if (T !== opts.token) { D = null; F = null; MF = null; MA = ''; aba = 'ped'; rl = { marca: '', col: '', per: '' }; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
     B = document.createElement('div'); B.className = 'ped'; O = opts;
     box.innerHTML = ''; box.appendChild(B);
     B.addEventListener('click', clique); B.addEventListener('input', digita); B.addEventListener('change', muda);
@@ -121,7 +128,7 @@ const PedidosTela = (function () {
   function desenha() {
     if (F) { B.innerHTML = form(); return media(); }
     if (MF) { B.innerHTML = formMeta(); return somaMeta(); }
-    B.innerHTML = `<div class="p-nav"><button type="button" data-p="aba" data-v="ped" class="${aba === 'ped' ? 'on' : ''}">Pedidos</button><button type="button" data-p="aba" data-v="met" class="${aba === 'met' ? 'on' : ''}">Metas das coleções</button></div>` + (aba === 'met' ? (MA ? metaDet() : metaLista()) : painel());
+    B.innerHTML = `<div class="p-nav"><button type="button" data-p="aba" data-v="ped" class="${aba === 'ped' ? 'on' : ''}">Pedidos</button><button type="button" data-p="aba" data-v="met" class="${aba === 'met' ? 'on' : ''}">Metas das coleções</button>${D.pode.resumo ? `<button type="button" data-p="aba" data-v="rel" class="${aba === 'rel' ? 'on' : ''}">Relatórios</button>` : ''}</div>` + (aba === 'rel' ? relTela() : aba === 'met' ? (MA ? metaDet() : metaLista()) : painel());
   }
 
   /* ---------- acompanhar ---------- */
@@ -222,14 +229,14 @@ const PedidosTela = (function () {
   }
   function abreMeta(m) {
     msg = ''; mq = '';
-    MF = { id: m ? m.id : '', chave: chave(), marca: m ? m.marca : '', colecao: m ? m.colecao : '', meta: m ? din(m.meta).slice(3) : '', cli: {} };
+    MF = { id: m ? m.id : '', chave: chave(), marca: m ? m.marca : '', colecao: m ? m.colecao : '', meta: m ? din(m.meta).slice(3) : '', base: '', cresc: '10', info: '', cli: {} };
     D.clientes.forEach(c => { MF.cli[c.cnpj] = { nome: c.nome, cidade: c.cidade, rep: '', meta: '', on: !m }; });
     if (m) m.clientes.forEach(c => { MF.cli[c.cnpj] = { nome: c.nome, cidade: c.cidade, rep: c.rep, meta: c.meta ? din(c.meta).slice(3) : '', on: true }; });
     desenha(); window.scrollTo(0, 0);
   }
   const mVis = () => Object.keys(MF.cli).filter(k => !mq || nor(MF.cli[k].nome + ' ' + MF.cli[k].cidade + ' ' + k).includes(nor(mq)));
   const opRep = v => '<option value="">Responsável</option>' + D.reps.map(r => `<option value="${esc(r.email)}"${r.email === v ? ' selected' : ''}>${esc(r.nome)}</option>`).join('');
-  const mLinhas = () => mVis().map(k => { const c = MF.cli[k]; return `<div class="p-ml${c.on ? '' : ' off'}"><label><input type="checkbox" data-mc="on" data-k="${k}"${c.on ? ' checked' : ''}> <span><b>${esc(c.nome)}</b><br><span class="p-m">${esc(c.cidade)}</span></span></label><select class="p-i" data-mc="rep" data-k="${k}" aria-label="Responsável por ${esc(c.nome)}"${c.on ? '' : ' disabled'}>${opRep(c.rep)}</select><input class="p-i" data-mc="meta" data-k="${k}" inputmode="decimal" placeholder="Meta R$" aria-label="Meta de ${esc(c.nome)}" value="${esc(c.meta)}"${c.on ? '' : ' disabled'}></div>`; }).join('') || '<div class="p-vz">Nenhum cliente encontrado.</div>';
+  const mLinhas = () => mVis().map(k => { const c = MF.cli[k]; return `<div class="p-ml${c.on ? '' : ' off'}"><label><input type="checkbox" data-mc="on" data-k="${k}"${c.on ? ' checked' : ''}> <span><b>${esc(c.nome)}</b><br><span class="p-m">${esc(c.cidade)}${c.antes != null ? (c.cidade ? ' · ' : '') + (c.antes ? 'comprou ' + din0(c.antes) : 'não comprou') : ''}</span></span></label><select class="p-i" data-mc="rep" data-k="${k}" aria-label="Responsável por ${esc(c.nome)}"${c.on ? '' : ' disabled'}>${opRep(c.rep)}</select><input class="p-i" data-mc="meta" data-k="${k}" inputmode="decimal" placeholder="Meta R$" aria-label="Meta de ${esc(c.nome)}" value="${esc(c.meta)}"${c.on ? '' : ' disabled'}></div>`; }).join('') || '<div class="p-vz">Nenhum cliente encontrado.</div>';
   function formMeta() {
     const marcas = D.marcas.map(m => m.nome), cols = (D.marcas.find(m => m.nome === MF.marca) || { colecoes: [] }).colecoes;
     return `<div class="p-top"><button class="p-b" type="button" data-p="mvolta">‹ Voltar</button><h3 style="margin:0">${MF.id ? 'Editar meta' : 'Nova meta de coleção'}</h3></div>
@@ -238,6 +245,7 @@ const PedidosTela = (function () {
       <label><span>Coleção <em>*</em></span><input class="p-i" data-m="colecao" list="metCol" autocomplete="off" placeholder="Escolha ou digite" value="${esc(MF.colecao)}"><datalist id="metCol">${cols.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
       <label><span>Meta geral da coleção (R$) <em>*</em></span><input class="p-i" data-m="meta" inputmode="decimal" placeholder="0,00" value="${esc(MF.meta)}"></label>
       <div><span class="p-rot">Soma das metas dos clientes</span><div class="p-med" data-r="msoma"></div></div>
+      ${MF.id || !D.pedidos.length ? '' : `<div class="p-w p-base"><span class="p-rot">Começar pela venda de uma coleção anterior</span><div class="p-lote"><select class="p-i" data-m="base" aria-label="Coleção base"><option value="">Escolha a coleção base</option>${bases().map(([k, p]) => `<option value="${esc(k)}"${k === MF.base ? ' selected' : ''}>${esc(p.marca + ' · ' + p.colecao)}</option>`).join('')}</select><label class="p-cre"><span>Crescimento %</span><input class="p-i" data-m="cresc" inputmode="decimal" value="${esc(MF.cresc)}"></label><button class="p-b" type="button" data-p="aplica">Preencher metas</button></div>${MF.info ? `<p class="p-m" style="margin:0">${esc(MF.info)}</p>` : ''}</div>`}
       <div class="p-w"><span class="p-rot">Clientes, responsável e meta de cada um</span><p class="p-m" style="margin:0 0 8px">Todos os clientes cadastrados já entram. Desmarque quem não faz parte desta coleção.</p>
       <div class="p-lote"><input class="p-i" data-f="mb" placeholder="Buscar cliente ou cidade" aria-label="Buscar cliente" value="${esc(mq)}"><select class="p-i" data-f="mlote" aria-label="Mesmo responsável para os clientes da lista">${opRep('').replace('Responsável', 'Mesmo responsável para os clientes da lista')}</select></div>
       <div data-r="mlin">${mLinhas()}</div></div>
@@ -261,6 +269,137 @@ const PedidosTela = (function () {
       const i = D.metas.findIndex(m => m.id === r.meta.id); if (i >= 0) D.metas[i] = r.meta; else D.metas.unshift(r.meta);
       MF = null; MA = r.meta.id; O.toast('Meta salva');
     } catch (e) { msg = e.message; } finally { ocupado = false; if (eu === T) desenha(); }
+  }
+
+  /* ---------- relatórios: os mesmos quadros vão para a tela, o Excel e o PDF ---------- */
+  const PER = { '': 'Todo o período', mes: 'Este mês', ant: 'Mês passado' };
+  function rel() {
+    const g = fil; fil = Object.assign({}, fil, { per: rl.per }); const dentro = D.pedidos.filter(p => !p.cancelado && noPeriodo(p.data)); fil = g;
+    const ps = dentro.filter(p => (!rl.marca || p.marca === rl.marca) && (!rl.col || cn(p.colecao) === cn(rl.col)));
+    const tot = ps.reduce((s, p) => s + p.valor, 0), pec = ps.reduce((s, p) => s + p.pecas, 0), pct = (a, b) => b > 0 ? a / b : 0;
+    /* a meta vale para a coleção inteira, então só entra quando o relatório pega todo o período */
+    const ms = rl.per ? [] : D.metas.filter(m => (!rl.marca || cn(m.marca) === cn(rl.marca)) && (!rl.col || cn(m.colecao) === cn(rl.col)));
+    const um = rl.marca && rl.col && ms.length === 1 ? ms[0] : null, cm = um ? calcula(um) : null, T_ = [];
+    const cx = new Map(), chC = (a, b) => cn(a) + '|' + cn(b);
+    ps.forEach(p => { const k = chC(p.marca, p.colecao), x = cx.get(k) || { m: p.marca, c: p.colecao, n: 0, pec: 0, val: 0, meta: 0 }; x.n++; x.pec += p.pecas; x.val += p.valor; cx.set(k, x); });
+    ms.forEach(m => { const k = chC(m.marca, m.colecao), x = cx.get(k) || { m: m.marca, c: m.colecao, n: 0, pec: 0, val: 0 }; x.meta = m.meta; cx.set(k, x); });
+    const col = [...cx.values()].sort((a, b) => a.m.localeCompare(b.m, 'pt-BR') || a.c.localeCompare(b.c, 'pt-BR'));
+    T_.push({ nome: 'Coleções e metas', cols: [['Marca', 't', 16], ['Coleção', 't', 18], ['Pedidos', 'n', 9], ['Peças', 'n', 9], ['Vendido', 'd', 15], ['Meta', 'd', 15], ['Falta para a meta', 'd', 16], ['% da meta', 'p', 10]], lin: col.map(x => [x.m, x.c, x.n, x.pec, x.val, x.meta || '', x.meta ? Math.max(0, x.meta - x.val) : '', x.meta ? pct(x.val, x.meta) : '']) });
+    T_.push({ nome: 'Vendas por representante', cols: [['Representante', 't', 26], ['Pedidos', 'n', 9], ['Peças', 'n', 9], ['Vendido', 'd', 15], ['Valor por peça', 'd', 14], ['% do total', 'p', 10]], lin: agrupa(ps, 'repEmail', 'rep').map(x => [x.n, x.ped, x.pec, x.val, x.val / x.pec, pct(x.val, tot)]) });
+    const mv = agrupa(ps, 'marca', 'marca'), rv = {}; agrupa(dentro, 'repEmail', 'rep').forEach(x => { rv[x.k] = x.val; });
+    T_.push({ nome: 'Representatividade na marca', nota: 'Quanto cada representante pesa na venda da marca, e quanto a marca pesa em tudo o que ele vendeu.', cols: [['Marca', 't', 16], ['Representante', 't', 26], ['Pedidos', 'n', 9], ['Peças', 'n', 9], ['Vendido', 'd', 15], ['% da venda da marca', 'p', 18], ['% da venda do representante', 'p', 23]], lin: [].concat(...mv.map(m => agrupa(ps.filter(p => p.marca === m.k), 'repEmail', 'rep').map(x => [m.k, x.n, x.ped, x.pec, x.val, pct(x.val, m.val), pct(x.val, rv[x.k])]))) });
+    if (cm) T_.push({ nome: 'Meta por representante', nota: 'Vendas dos clientes sob responsabilidade de cada representante na meta.', cols: [['Responsável', 't', 26], ['Meta', 'd', 15], ['Vendido', 'd', 15], ['Falta', 'd', 15], ['% da meta', 'p', 10], ['Clientes', 'n', 9], ['Atendidos', 'n', 10], ['Falta atender', 'n', 12]], lin: cm.reps.map(x => [x.n, x.meta, x.val, Math.max(0, x.meta - x.val), pct(x.val, x.meta), x.cli, x.at, x.cli - x.at]) });
+    const cc = new Map();
+    if (cm) cm.cli.forEach(c => cc.set(c.cnpj || cn(c.nome), { n: c.nome, d: c.cnpj, cid: c.cidade, r: [nomeRep(c.rep)], ped: 0, pec: 0, val: 0, meta: c.meta, na: true }));
+    ps.forEach(p => {
+      let k = p.cnpj || cn(p.cliente); if (!cc.has(k) && !p.cnpj) { const y = [...cc.entries()].find(e => cn(e[1].n) === k); if (y) k = y[0]; }
+      const x = cc.get(k) || { n: p.cliente, d: p.cnpj, cid: (D.clientes.find(c => c.cnpj === p.cnpj) || {}).cidade || '', r: [], ped: 0, pec: 0, val: 0, meta: 0 };
+      if (!x.na && !x.r.includes(p.rep)) x.r.push(p.rep); x.ped++; x.pec += p.pecas; x.val += p.valor; cc.set(k, x);
+    });
+    const cl = [...cc.values()].sort((a, b) => b.val - a.val || a.n.localeCompare(b.n, 'pt-BR'));
+    T_.push({ nome: 'Clientes', cols: [['Cliente', 't', 28], ['CNPJ', 't', 19], ['Cidade', 't', 16], [cm ? 'Responsável' : 'Representante', 't', 20], ['Pedidos', 'n', 8], ['Peças', 'n', 8], ['Vendido', 'd', 14]].concat(cm ? [['Meta', 'd', 14], ['% da meta', 'p', 10], ['Situação', 't', 13]] : []),
+      lin: cl.map(x => [x.n, cnpjF(x.d), x.cid, x.r.join(', '), x.ped, x.pec, x.val].concat(cm ? [x.meta || '', x.meta ? pct(x.val, x.meta) : '', !x.na ? 'Fora da meta' : !x.ped ? SIT.falta : x.meta && x.val >= x.meta ? SIT.bateu : SIT.atend] : [])) });
+    T_.push({ nome: 'Previsão de entrega', cols: [['Mês', 't', 12], ['Peças', 'n', 10], ['Valor', 'd', 15], ['% do total', 'p', 10]], lin: porMes(ps).map(x => [x.n, Math.round(x.pec), x.val, pct(x.val, tot)]) });
+    T_.push({ nome: 'Pedidos', cols: [['Data', 'x', 10], ['Nº', 't', 10], ['Cliente', 't', 26], ['Representante', 't', 20], ['Marca', 't', 14], ['Coleção', 't', 14], ['Peças', 'n', 8], ['Valor por peça', 'd', 13], ['Valor total', 'd', 14], ['Entrega', 't', 20]], lin: ps.map(p => [p.data, p.numero, p.cliente, p.rep, p.marca, p.colecao, p.pecas, p.valor / p.pecas, p.valor, p.entregas.map(e => mesF(e.mes) + (p.entregas.length > 1 ? ' ' + num(e.pct) + '%' : '')).join(', ')]) });
+    const k = [['Vendido', tot, 'd'], ['Pedidos', ps.length, 'n'], ['Peças', pec, 'n'], ['Valor médio por peça', pec ? tot / pec : 0, 'd']];
+    if (cm) k.push(['Meta da coleção', um.meta, 'd'], ['Falta para a meta', Math.max(0, um.meta - cm.val), 'd'], ['% da meta', pct(cm.val, um.meta), 'p'], ['Clientes atendidos', cm.at + ' de ' + cm.cli.length, 't']);
+    return { tit: 'Relatório de vendas · ' + (rl.marca || 'Todas as marcas') + ' · ' + (rl.col || 'Todas as coleções'), sub: (PER[rl.per] || 'Ano de ' + rl.per) + ' · gerado em ' + dataF(D.hoje), k, t: T_, vazio: !ps.length && !ms.length };
+  }
+  const fmtC = (v, t) => v === '' || v == null ? '' : t === 'x' ? dataF(v) : t === 'd' ? din(v) : t === 'n' ? num(v) : t === 'p' ? (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : String(v);
+  function relTela() {
+    const R = rel(), marcas = [...new Set(D.pedidos.map(p => p.marca).concat(D.metas.map(m => m.marca)))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const cols = [...new Set(D.pedidos.filter(p => p.marca === rl.marca).map(p => p.colecao).concat(D.metas.filter(m => m.marca === rl.marca).map(m => m.colecao)))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const anos = unicos(p => p.data.slice(0, 4)).reverse();
+    return `<div class="p-fil p-frel">${sel('rmarca', rl.marca, 'Todas as marcas', marcas.map(m => [m, m]))}${sel('rcol', rl.col, rl.marca ? 'Todas as coleções' : 'Coleção: escolha a marca', cols.map(m => [m, m]))}${sel('rper', rl.per, 'Todo o período', [['mes', 'Este mês'], ['ant', 'Mês passado']].concat(anos.map(a => [a, 'Ano de ' + a])))}</div>
+      ${R.vazio ? '<div class="p-vz">Nenhuma venda com esses filtros.</div>' : `<div class="p-top"><button class="p-b pri" type="button" data-p="xlsx">Baixar em Excel</button><button class="p-b pri" type="button" data-p="pdf">Baixar em PDF</button>${D.pode.metas && rl.marca && rl.col ? '<button class="p-b" type="button" data-p="mbase">Criar meta da próxima coleção</button>' : ''}</div>
+      <div class="p-kpi">${R.k.map(([n, v, t]) => `<div><b>${t === 'd' && Math.abs(v) >= 1000 ? din0(v) : fmtC(v, t)}</b><small>${esc(n)}</small></div>`).join('')}</div>
+      ${R.t.filter(t => t.nome !== 'Pedidos').map(t => `<div class="p-card p-rt"><h3>${esc(t.nome)}</h3>${t.nota ? `<p class="p-m" style="margin:0 0 6px">${esc(t.nota)}</p>` : ''}<div class="p-sc"><table><thead><tr>${t.cols.map(c => `<th class="${c[1]}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${t.lin.slice(0, 30).map(l => `<tr>${l.map((v, i) => `<td class="${t.cols[i][1]}">${esc(fmtC(v, t.cols[i][1]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.lin.length > 30 ? `<p class="p-m">Mostrando 30 de ${num(t.lin.length)}. O arquivo traz todos.</p>` : ''}</div>`).join('')}<p class="p-m">O arquivo também traz a lista completa de pedidos.</p>`}`;
+  }
+  async function baixa(tipo) {
+    const R = rel(), pdf = tipo === 'pdf', mime = pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const nome = ('relatorio-' + nor([rl.marca || 'todas-as-marcas', rl.col, rl.per].filter(Boolean).join('-')).replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + '-' + D.hoje + '.' + tipo);
+    try {
+      const b = new Blob([pdf ? fazPdf(R) : fazXlsx(R)], { type: mime });
+      if (O.salvar) { await O.salvar(nome, b); return; }
+      /* iPhone com o app instalado não baixa por link: abre o compartilhar (salvar em Arquivos, WhatsApp, e-mail) */
+      const f = window.File ? new File([b], nome, { type: mime }) : null;
+      if (navigator.standalone && f && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } catch (e) { if (!e || e.name !== 'AbortError') O.toast('Não foi possível gerar o arquivo. Tente de novo.'); }
+  }
+  /* Excel (.xlsx) sem biblioteca: planilhas em XML dentro de um zip sem compressão */
+  function fazXlsx(R) {
+    const X = s => esc(String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')), L = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+    const cel = (v, t, l, c, st) => { const ref = L(c) + l; if (v === '' || v == null) return ''; if (t === 'x') return `<c r="${ref}" s="6"><v>${Math.round(Date.UTC(+v.slice(0, 4), v.slice(5, 7) - 1, +v.slice(8, 10)) / 864e5) + 25569}</v></c>`; return typeof v === 'number' ? `<c r="${ref}" s="${st != null ? st : { n: 2, d: 3, p: 4, t: 0 }[t]}"><v>${v}</v></c>` : `<c r="${ref}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`; };
+    const NS = 'xmlns="http:/' + '/schemas.openxmlformats.org/spreadsheetml/2006/main"', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', B0 = 'http:/' + '/schemas.openxmlformats.org/';
+    const folhas = [{ n: 'Resumo', x: `${H}<worksheet ${NS}><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/></cols><sheetData><row r="1">${cel(R.tit, 't', 1, 0, 5)}</row><row r="2">${cel(R.sub, 't', 2, 0)}</row>${R.k.map(([n, v, t], i) => `<row r="${i + 4}">${cel(n, 't', i + 4, 0)}${cel(v, t, i + 4, 1)}</row>`).join('')}</sheetData></worksheet>` }]
+      .concat(R.t.map(t => { const fim = L(t.cols.length - 1) + (t.lin.length + 1); return { n: t.nome, ref: `$A$1:$${L(t.cols.length - 1)}$${t.lin.length + 1}`, x: `${H}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${t.cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c[2] + 3}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${t.cols.map((c, i) => cel(c[0], 't', 1, i, 1)).join('')}</row>${t.lin.map((l, j) => `<row r="${j + 2}">${l.map((v, i) => cel(v, t.cols[i][1], j + 2, i)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${fim}"/></worksheet>` }; }));
+    const arq = [['[Content_Types].xml', `${H}<Types xmlns="${B0}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${folhas.map((f, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+      ['_rels/.rels', `${H}<Relationships xmlns="${B0}package/2006/relationships"><Relationship Id="rId1" Type="${B0}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ['xl/workbook.xml', `${H}<workbook ${NS} xmlns:r="${B0}officeDocument/2006/relationships"><sheets>${folhas.map((f, i) => `<sheet name="${X(f.n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><definedNames>${folhas.map((f, i) => f.ref ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${X(f.n)}'!${f.ref}</definedName>` : '').join('')}</definedNames></workbook>`],
+      ['xl/_rels/workbook.xml.rels', `${H}<Relationships xmlns="${B0}package/2006/relationships">${folhas.map((f, i) => `<Relationship Id="rId${i + 1}" Type="${B0}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId99" Type="${B0}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', `${H}<styleSheet ${NS}><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;R$&quot;\\ #,##0.00"/><numFmt numFmtId="165" formatCode="0.0%"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FFAD0005"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF141414"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="3" applyNumberFormat="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf fontId="2" applyFont="1"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]].concat(folhas.map((f, i) => [`xl/worksheets/sheet${i + 1}.xml`, f.x]));
+    const tb = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; }
+    const u = n => [n & 255, n >>> 8 & 255], w = n => u(n & 65535).concat(u(n >>> 16)), enc = new TextEncoder(), pt = [], dir = []; let pos = 0;
+    arq.forEach(([n, x]) => {
+      const nb = enc.encode(n), d = enc.encode(x); let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = tb[(c ^ d[i]) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+      const h = [].concat(u(20), u(2048), u(0), u(0), u(33), w(c), w(d.length), w(d.length), u(nb.length), u(0));
+      pt.push(new Uint8Array([80, 75, 3, 4].concat(h)), nb, d); dir.push(new Uint8Array([80, 75, 1, 2].concat(u(20), h, u(0), u(0), u(0), w(0), w(pos))), nb); pos += 30 + nb.length + d.length;
+    });
+    const td = dir.reduce((s, x) => s + x.length, 0), all = pt.concat(dir, [new Uint8Array([80, 75, 5, 6].concat(u(0), u(0), u(arq.length), u(arq.length), w(td), w(pos), u(0)))]), out = new Uint8Array(all.reduce((s, x) => s + x.length, 0)); let o = 0;
+    all.forEach(x => { out.set(x, o); o += x.length; }); return out;
+  }
+  /* PDF sem biblioteca: A4 deitado, tabelas com cabeçalho repetido em cada página */
+  function fazPdf(R) {
+    const W = 842, HT = 595, M = 32, pg = [], cv = document.createElement('canvas').getContext('2d'), ESP = { '–': 150, '—': 151, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '…': 133, '€': 128 };
+    const larg = (t, z, b) => { cv.font = (b ? 'bold ' : '') + '100px Helvetica, Arial, "Liberation Sans", sans-serif'; return cv.measureText(t).width * z / 100; };
+    const limpa = t => [...String(t).replace(/[\u00a0\u202f]/g, ' ')].map(c => ESP[c] ? String.fromCharCode(ESP[c]) : c.charCodeAt(0) > 255 || c.length > 1 ? '?' : c).join('').replace(/([\\()])/g, '\\$1');
+    let c = [], y = 0;
+    const nova = () => { c = []; pg.push(c); y = HT - M; }, ret = (x, yy, w, h, cor) => c.push(`${cor} rg ${x.toFixed(1)} ${yy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`);
+    const txt = (t, x, yy, z, b, cor) => c.push(`BT ${cor || '0.08 0.08 0.08'} rg /F${b ? 2 : 1} ${z} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${limpa(t)}) Tj ET`);
+    const cabe = (t, w, z, b) => { t = String(t); if (larg(t, z, b) <= w) return t; while (t && larg(t + '…', z, b) > w) t = t.slice(0, -1); return t + '…'; };
+    nova(); txt(R.tit, M, y - 16, 18, true, '0.68 0 0.02'); txt('Collab Paradise · ' + R.sub, M, y - 32, 10, false, '0.4 0.4 0.4'); y -= 48;
+    const kw = (W - 2 * M) / 4;
+    R.k.forEach(([n, v, t], i) => { const x = M + (i % 4) * kw, yy = y - Math.floor(i / 4) * 46; ret(x, yy - 40, kw - 8, 40, '0.96 0.96 0.95'); txt(fmtC(v, t), x + 8, yy - 18, 14, true); txt(n, x + 8, yy - 32, 8.5, false, '0.4 0.4 0.4'); });
+    y -= Math.ceil(R.k.length / 4) * 46 + 12;
+    R.t.forEach(t => {
+      const s = t.cols.reduce((a, x) => a + x[2], 0), min = (W - 2 * M) / Math.max(s, 96), ws = t.cols.map(x => x[2] * min), tw = ws.reduce((a, b) => a + b, 0);
+      const cab = () => { ret(M, y - 16, tw, 16, '0.08 0.08 0.08'); let x = M; t.cols.forEach((k, i) => { const v = cabe(k[0], ws[i] - 8, 8, true); txt(v, 'tx'.includes(k[1]) ? x + 4 : x + ws[i] - 4 - larg(v, 8, true), y - 11, 8, true, '1 1 1'); x += ws[i]; }); y -= 16; };
+      if (y < M + 90) nova();
+      txt(t.nome, M, y - 12, 12, true); y -= 18; if (t.nota) { txt(t.nota, M, y - 8, 8.5, false, '0.4 0.4 0.4'); y -= 14; }
+      cab();
+      t.lin.forEach((l, j) => {
+        if (y < M + 26) { nova(); txt(t.nome + ' (continuação)', M, y - 12, 12, true); y -= 18; cab(); }
+        if (j % 2) ret(M, y - 14, tw, 14, '0.96 0.96 0.95');
+        let x = M; l.forEach((v, i) => { const k = t.cols[i][1], z = cabe(fmtC(v, k), ws[i] - 8, 8); if (z) txt(z, 'tx'.includes(k) ? x + 4 : x + ws[i] - 4 - larg(z, 8), y - 10, 8); x += ws[i]; }); y -= 14;
+      });
+      if (!t.lin.length) { txt('Sem registros.', M + 4, y - 10, 8); y -= 14; }
+      y -= 16;
+    });
+    pg.forEach((q, i) => { c = q; const n = 'Página ' + (i + 1) + ' de ' + pg.length; txt(n, W - M - larg(n, 8), 16, 8, false, '0.4 0.4 0.4'); });
+    const ob = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_, i) => 5 + i * 2 + ' 0 R').join(' ')}]>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'];
+    pg.forEach((q, i) => { const t = q.join('\n'); ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${HT}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6 + i * 2} 0 R>>`, `<</Length ${t.length}>>\nstream\n${t}\nendstream`); });
+    let d = '%PDF-1.4\n'; const of = ob.map((o, i) => { const p = d.length; d += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; }), xr = d.length;
+    d += `xref\n0 ${ob.length + 1}\n0000000000 65535 f \n${of.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${ob.length + 1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+    return Uint8Array.from(d, x => x.charCodeAt(0));
+  }
+  /* meta nova a partir do que cada cliente comprou numa coleção anterior */
+  const bases = () => [...new Map(D.pedidos.filter(p => !p.cancelado && (!MF.marca || p.marca === MF.marca)).map(p => [cn(p.marca) + '|' + cn(p.colecao), p])).entries()].sort((a, b) => (a[1].marca + a[1].colecao).localeCompare(b[1].marca + b[1].colecao, 'pt-BR'));
+  function aplicaBase() {
+    const b = bases().find(x => x[0] === MF.base), g = String(MF.cresc).trim() === '' ? 0 : lerNum(MF.cresc) * (/^\s*-/.test(MF.cresc) ? -1 : 1);
+    if (!b) { msg = 'Escolha a coleção que serve de base.'; return desenha(); }
+    if (!(g > -100 && g < 1000)) { msg = 'Confira o crescimento.'; return desenha(); }
+    const { marca, colecao } = b[1], ant = D.metas.find(m => cn(m.marca) === cn(marca) && cn(m.colecao) === cn(colecao));
+    const ps = D.pedidos.filter(p => !p.cancelado && cn(p.marca) === cn(marca) && cn(p.colecao) === cn(colecao)), us = new Set(); let tot = 0;
+    msg = ''; MF.marca = marca;
+    Object.keys(MF.cli).forEach(k => {
+      const c = MF.cli[k], l = ps.filter(p => !us.has(p.id) && (p.cnpj ? p.cnpj === k : cn(p.cliente) === cn(c.nome))), a = ant && ant.clientes.find(x => x.cnpj === k); l.forEach(p => us.add(p.id));
+      const v = l.reduce((s, p) => s + p.valor, 0), m = v ? Math.max(100, Math.round(v * (1 + g / 100) / 100) * 100) : 0;
+      c.antes = v; c.meta = m ? din(m).slice(3) : ''; c.rep = (a && a.rep) || (l[0] && l[0].repEmail) || c.rep; tot += m;
+    });
+    MF.meta = din(tot).slice(3); const fora = ps.filter(p => !us.has(p.id)).length;
+    MF.info = `Metas preenchidas com a venda de ${marca} ${colecao}${g ? (g > 0 ? ' mais ' : ' menos ') + num(Math.abs(g)) + '%' : ''}, arredondadas de 100 em 100 reais. Quem não comprou ficou sem valor para você definir.${fora ? ' ' + fora + ' pedido(s) de clientes sem cadastro ficaram de fora.' : ''}`;
+    desenha();
   }
 
   /* ---------- anexos: cópia do pedido ---------- */
@@ -386,6 +525,9 @@ const PedidosTela = (function () {
     if (a === 'recarrega') { D = null; F = null; return carregar(); }
     if (a === 'aba') { aba = v; MA = ''; return desenha(); }
     if (a === 'mnova') return abreMeta(null);
+    if (a === 'mbase') { abreMeta(null); MF.marca = rl.marca; MF.base = cn(rl.marca) + '|' + cn(rl.col); aba = 'met'; return aplicaBase(); }
+    if (a === 'aplica') return aplicaBase();
+    if (a === 'xlsx' || a === 'pdf') return baixa(a);
     if (a === 'medita') return abreMeta(D.metas.find(m => m.id === v));
     if (a === 'mabre') { MA = v; mf = { q: '', rep: '', sit: '' }; desenha(); return window.scrollTo(0, 0); }
     if (a === 'mfecha') { MA = ''; return desenha(); }
@@ -424,9 +566,12 @@ const PedidosTela = (function () {
     const t = ev.target.dataset;
     if (t.f === 'arq') return anexa(ev.target.files);
     if (t.f === 'can') { fil.can = ev.target.checked; return refaz(); }
+    if (t.f === 'rmarca') { rl.marca = ev.target.value; rl.col = ''; return desenha(); }
+    if (t.f === 'rcol') { rl.col = ev.target.value; return desenha(); }
+    if (t.f === 'rper') { rl.per = ev.target.value; return desenha(); }
     if (t.f === 'mlote') { if (ev.target.value) mVis().forEach(k => { if (MF.cli[k].on) MF.cli[k].rep = ev.target.value; }); B.querySelector('[data-r=mlin]').innerHTML = mLinhas(); return; }
     if (t.f === 'mq' || t.f === 'mb') return;
-    if (t.m === 'marca') { MF.marca = ev.target.value; return desenha(); }
+    if (t.m === 'marca') { MF.marca = ev.target.value; if (MF.base && !bases().some(x => x[0] === MF.base)) MF.base = ''; return desenha(); }
     if (t.mc === 'rep') { MF.cli[t.k].rep = ev.target.value; return; }
     if (t.mc === 'on') { MF.cli[t.k].on = ev.target.checked; B.querySelector('[data-r=mlin]').innerHTML = mLinhas(); return somaMeta(); }
     if (t.f && t.f !== 'q') { fil[t.f] = ev.target.value; if (t.f === 'marca') fil.col = ''; lim = 60; return desenha(); }
