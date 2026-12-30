@@ -60,6 +60,8 @@ const PedidosTela = (function () {
 .ped .p-rt th.t,.ped .p-rt td.t{text-align:left}.ped .p-rt th:first-child,.ped .p-rt td:first-child{padding-left:0}
 .ped .p-base{background:#f6f5f3;border-radius:10px;padding:12px}.ped .p-cre{display:flex;align-items:center;gap:8px}.ped .p-form .p-cre span{margin:0;white-space:nowrap}
 .ped .p-nav{overflow-x:auto}.ped .p-nav button{white-space:nowrap}
+.ped .p-ml.p-mlh{display:none;font-size:12.5px;font-weight:700;color:#444;border-top:0;padding-bottom:4px}
+.ped [data-vazio]{border-color:#e0a34a;background:#fffaf2}.ped .p-mc>.p-l:first-child{display:grid;grid-template-columns:1fr 1fr}.ped .p-mc .p-tag{justify-self:start}
 .ped .p-t i.ok{background:#1f7a3a}
 .ped .p-nav{display:flex;gap:4px;border-bottom:1px solid #e3e1dc;margin-bottom:14px}
 .ped .p-nav button{border:0;background:none;padding:10px 12px;font-weight:700;color:#6b6b6b;border-bottom:3px solid transparent;cursor:pointer;font-size:15px}
@@ -74,7 +76,7 @@ const PedidosTela = (function () {
 .ped .p-ml label{grid-column:1/-1;display:flex;gap:9px;align-items:center}.ped .p-ml label>span{margin:0;font-size:14px;font-weight:400;color:#141414}
 .ped .p-ml input[type=checkbox]{width:18px;height:18px;accent-color:#ad0005;flex:none}.ped .p-ml.off{opacity:.55}
 @container (min-width:640px){
-.ped .p-ml{grid-template-columns:1.6fr 1.2fr .9fr}.ped .p-ml label{grid-column:auto}.ped .p-lote{grid-template-columns:1fr 1fr}.ped .p-base .p-lote{grid-template-columns:1.4fr 1fr auto}.ped .p-sit button{flex:0 1 auto;font-size:14px;padding:9px 14px}
+.ped .p-ml{grid-template-columns:1.6fr 1.2fr .9fr}.ped .p-ml label{grid-column:auto}.ped .p-ml.p-mlh{display:grid}.ped .p-mc>.p-l:first-child{grid-template-columns:1.4fr 1fr 110px}.ped .p-mc .p-tag{justify-self:end}.ped .p-lote{grid-template-columns:1fr 1fr}.ped .p-base .p-lote{grid-template-columns:1.4fr 1fr auto}.ped .p-sit button{flex:0 1 auto;font-size:14px;padding:9px 14px}
 .ped .p-kpi{grid-template-columns:repeat(4,1fr)}.ped .p-form{grid-template-columns:1fr 1fr}.ped .p-form .p-w{grid-column:1/-1}
 .ped .p-fil{grid-template-columns:repeat(4,1fr)}}
 @container (min-width:900px){
@@ -225,7 +227,7 @@ const PedidosTela = (function () {
     const n = s => base.filter(x => s === 'atend' ? x.ped : x.sit === s).length;
     return `<div class="p-seg p-sit">${[['', 'Todos', base.length], ['falta', 'Falta atender', n('falta')], ['atend', 'Atendidos', n('atend')], ['bateu', 'Bateram a meta', n('bateu')]].map(([k, t, q]) => `<button type="button" class="p-b${mf.sit === k ? ' on' : ''}" data-p="msit" data-v="${k}">${t} (${q})</button>`).join('')}</div>
       <div class="p-fil" style="grid-template-columns:1fr"><input class="p-i" data-f="mq" placeholder="Buscar cliente, CNPJ ou cidade" aria-label="Buscar cliente" value="${esc(mf.q)}"></div>
-      ${l.length ? l.map(x => `<div class="p-mc"><div class="p-l"><span><b style="white-space:normal">${esc(x.nome)}</b><br><span class="p-m">${esc([x.cidade, nomeRep(x.rep)].filter(Boolean).join(' · '))}</span></span><span class="p-tag ${x.sit}">${SIT[x.sit]}</span></div>${prog(x.val, x.meta)}<div class="p-l p-m"><span>${din0(x.val)} de ${din0(x.meta)}</span><span>${pc(x.val, x.meta)}%</span></div></div>`).join('') : '<div class="p-vz">Nenhum cliente nesse filtro.</div>'}`;
+      ${l.length ? l.map(x => `<div class="p-mc"><div class="p-l"><span><b style="white-space:normal">${esc(x.nome)}</b><br><span class="p-m">${esc(x.cidade)}</span></span><span class="p-resp"><span class="p-m">Representante</span><br><b style="white-space:normal">${esc(nomeRep(x.rep))}</b></span><span class="p-tag ${x.sit}">${SIT[x.sit]}</span></div>${prog(x.val, x.meta)}<div class="p-l p-m"><span>${din0(x.val)} de ${din0(x.meta)}</span><span>${pc(x.val, x.meta)}%</span></div></div>`).join('') : '<div class="p-vz">Nenhum cliente nesse filtro.</div>'}`;
   }
   function abreMeta(m) {
     msg = ''; mq = '';
@@ -235,8 +237,8 @@ const PedidosTela = (function () {
     desenha(); window.scrollTo(0, 0);
   }
   const mVis = () => Object.keys(MF.cli).filter(k => !mq || nor(MF.cli[k].nome + ' ' + MF.cli[k].cidade + ' ' + k).includes(nor(mq)));
-  const opRep = v => '<option value="">Responsável</option>' + D.reps.map(r => `<option value="${esc(r.email)}"${r.email === v ? ' selected' : ''}>${esc(r.nome)}</option>`).join('');
-  const mLinhas = () => mVis().map(k => { const c = MF.cli[k]; return `<div class="p-ml${c.on ? '' : ' off'}"><label><input type="checkbox" data-mc="on" data-k="${k}"${c.on ? ' checked' : ''}> <span><b>${esc(c.nome)}</b><br><span class="p-m">${esc(c.cidade)}${c.antes != null ? (c.cidade ? ' · ' : '') + (c.antes ? 'comprou ' + din0(c.antes) : 'não comprou') : ''}</span></span></label><select class="p-i" data-mc="rep" data-k="${k}" aria-label="Responsável por ${esc(c.nome)}"${c.on ? '' : ' disabled'}>${opRep(c.rep)}</select><input class="p-i" data-mc="meta" data-k="${k}" inputmode="decimal" placeholder="Meta R$" aria-label="Meta de ${esc(c.nome)}" value="${esc(c.meta)}"${c.on ? '' : ' disabled'}></div>`; }).join('') || '<div class="p-vz">Nenhum cliente encontrado.</div>';
+  const opRep = v => '<option value="">Representante</option>' + D.reps.map(r => `<option value="${esc(r.email)}"${r.email === v ? ' selected' : ''}>${esc(r.nome)}</option>`).join('');
+  const mLinhas = () => mVis().map(k => { const c = MF.cli[k]; return `<div class="p-ml${c.on ? '' : ' off'}"><label><input type="checkbox" data-mc="on" data-k="${k}"${c.on ? ' checked' : ''}> <span><b>${esc(c.nome)}</b><br><span class="p-m">${esc(c.cidade)}${c.antes != null ? (c.cidade ? ' · ' : '') + (c.antes ? 'comprou ' + din0(c.antes) : 'não comprou') : ''}</span></span></label><select class="p-i" data-mc="rep" data-k="${k}"${c.on && !c.rep ? ' data-vazio="1"' : ''} aria-label="Responsável por ${esc(c.nome)}"${c.on ? '' : ' disabled'}>${opRep(c.rep)}</select><input class="p-i" data-mc="meta" data-k="${k}" inputmode="decimal" placeholder="Meta R$" aria-label="Meta de ${esc(c.nome)}" value="${esc(c.meta)}"${c.on ? '' : ' disabled'}></div>`; }).join('') || '<div class="p-vz">Nenhum cliente encontrado.</div>';
   function formMeta() {
     const marcas = D.marcas.map(m => m.nome), cols = (D.marcas.find(m => m.nome === MF.marca) || { colecoes: [] }).colecoes;
     return `<div class="p-top"><button class="p-b" type="button" data-p="mvolta">‹ Voltar</button><h3 style="margin:0">${MF.id ? 'Editar meta' : 'Lançar meta da coleção'}</h3></div>
@@ -247,8 +249,8 @@ const PedidosTela = (function () {
       <div><span class="p-rot">Soma das metas dos clientes</span><div class="p-med" data-r="msoma"></div></div>
       ${MF.id || !D.pedidos.length ? '' : `<div class="p-w p-base"><span class="p-rot">Começar pela venda de uma coleção anterior</span><div class="p-lote"><select class="p-i" data-m="base" aria-label="Coleção base"><option value="">Escolha a coleção base</option>${bases().map(([k, p]) => `<option value="${esc(k)}"${k === MF.base ? ' selected' : ''}>${esc(p.marca + ' · ' + p.colecao)}</option>`).join('')}</select><label class="p-cre"><span>Crescimento %</span><input class="p-i" data-m="cresc" inputmode="decimal" value="${esc(MF.cresc)}"></label><button class="p-b" type="button" data-p="aplica">Preencher metas</button></div>${MF.info ? `<p class="p-m" style="margin:0">${esc(MF.info)}</p>` : ''}</div>`}
       <div class="p-w"><span class="p-rot">Clientes, responsável e meta de cada um</span><p class="p-m" style="margin:0 0 8px">Todos os clientes cadastrados já entram. Desmarque quem não faz parte desta coleção.</p>
-      <div class="p-lote"><input class="p-i" data-f="mb" placeholder="Buscar cliente ou cidade" aria-label="Buscar cliente" value="${esc(mq)}"><select class="p-i" data-f="mlote" aria-label="Mesmo responsável para os clientes da lista">${opRep('').replace('Responsável', 'Mesmo responsável para os clientes da lista')}</select></div>
-      <div data-r="mlin">${mLinhas()}</div></div>
+      <div class="p-lote"><input class="p-i" data-f="mb" placeholder="Buscar cliente ou cidade" aria-label="Buscar cliente" value="${esc(mq)}"><select class="p-i" data-f="mlote" aria-label="Mesmo responsável para os clientes da lista">${opRep('').replace('Representante', 'Mesmo responsável para os clientes da lista')}</select></div>
+      <div class="p-ml p-mlh"><span>Cliente</span><span>Representante responsável</span><span>Meta do cliente (R$)</span></div><div data-r="mlin">${mLinhas()}</div></div>
       ${msg ? `<div class="p-err p-w" role="alert">${esc(msg)}</div>` : ''}
       <div class="p-w p-top" style="margin:0"><button class="p-b pri" type="submit"${ocupado ? ' disabled' : ''}>${ocupado ? 'Salvando…' : 'Salvar meta'}</button></div></form>`;
   }
@@ -571,8 +573,12 @@ const PedidosTela = (function () {
     if (t.f === 'rper') { rl.per = ev.target.value; return desenha(); }
     if (t.f === 'mlote') { if (ev.target.value) mVis().forEach(k => { if (MF.cli[k].on) MF.cli[k].rep = ev.target.value; }); B.querySelector('[data-r=mlin]').innerHTML = mLinhas(); return; }
     if (t.f === 'mq' || t.f === 'mb') return;
-    if (t.m === 'marca') { MF.marca = ev.target.value; if (MF.base && !bases().some(x => x[0] === MF.base)) MF.base = ''; return desenha(); }
-    if (t.mc === 'rep') { MF.cli[t.k].rep = ev.target.value; return; }
+    if (t.m === 'marca') {
+      MF.marca = ev.target.value;
+      /* responsável já definido na meta mais recente da mesma marca vem preenchido */
+      const u = MF.id ? null : D.metas.find(m => cn(m.marca) === cn(MF.marca)); if (u) u.clientes.forEach(c => { const x = MF.cli[c.cnpj]; if (x && !x.rep) x.rep = c.rep; });
+      if (MF.base && !bases().some(x => x[0] === MF.base)) MF.base = ''; return desenha(); }
+    if (t.mc === 'rep') { MF.cli[t.k].rep = ev.target.value; ev.target.toggleAttribute('data-vazio', !ev.target.value); return; }
     if (t.mc === 'on') { MF.cli[t.k].on = ev.target.checked; B.querySelector('[data-r=mlin]').innerHTML = mLinhas(); return somaMeta(); }
     if (t.f && t.f !== 'q') { fil[t.f] = ev.target.value; if (t.f === 'marca') fil.col = ''; lim = 60; return desenha(); }
     if (t.c === 'marca') { const c = (D.marcas.find(m => m.nome === F.marca) || { colecoes: [] }).colecoes; B.querySelector('#pedCol').innerHTML = c.map(x => `<option value="${esc(x)}">`).join(''); }
