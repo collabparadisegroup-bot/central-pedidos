@@ -48,6 +48,13 @@ const PedidosTela = (function () {
 .ped .p-seg button{flex:1;max-width:220px}.ped .p-seg button.on{background:#141414;border-color:#141414;color:#fff}
 .ped .p-err{background:#fde8e8;color:#8a0004;border-radius:9px;padding:11px 13px;font-weight:600}
 .ped .p-vz{background:#fff;border:1px dashed #ccc;border-radius:12px;padding:26px;text-align:center;color:#6b6b6b}
+.ped .p-clip{width:18px;height:18px;flex:none;vertical-align:-4px}
+.ped .p-arq{display:flex;align-items:center;gap:8px;border:1px solid #e3e1dc;border-radius:9px;padding:4px 6px 4px 11px;margin-bottom:8px;background:#faf9f7;text-align:left}
+.ped .p-arq span{flex:1;overflow-wrap:anywhere}.ped button.p-arq{width:100%;padding:11px}
+.ped .p-form label.p-add{display:inline-flex;align-items:center;gap:7px;margin-right:10px;border-style:dashed}.ped .p-add input{position:absolute;opacity:0;width:1px;height:1px}
+.ped .p-add:focus-within{outline:2px solid #ad0005}
+.ped .p-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:grid;place-items:center;padding:16px}
+.ped .p-ov>div{width:100%;max-width:560px;max-height:86vh;overflow:auto}.ped .p-ov .p-l{align-items:center;margin-bottom:12px}.ped .p-ov img{max-width:100%;border-radius:8px;margin-top:6px}
 .ped .p-t i.ok{background:#1f7a3a}
 .ped .p-nav{display:flex;gap:4px;border-bottom:1px solid #e3e1dc;margin-bottom:14px}
 .ped .p-nav button{border:0;background:none;padding:10px 12px;font-weight:700;color:#6b6b6b;border-bottom:3px solid transparent;cursor:pointer;font-size:15px}
@@ -69,11 +76,11 @@ const PedidosTela = (function () {
 .ped .p-i{font-size:14px;height:42px}.ped .p-kpi b{font-size:30px}
 .ped .p-pan{grid-template-columns:repeat(3,1fr);align-items:start}
 .ped .p-fil{grid-template-columns:1.6fr repeat(4,1fr)}.ped .p-fil .p-bus{grid-column:auto}
-.ped .p-h,.ped .p-row{display:grid;grid-template-columns:78px 1.6fr 1.1fr 1.2fr 60px 86px 112px 1fr 66px;gap:10px;align-items:center}
+.ped .p-h,.ped .p-row{display:grid;grid-template-columns:78px 1.6fr 1.1fr 1.2fr 60px 86px 112px 1fr 116px;gap:10px;align-items:center}
 .ped .p-h{padding:8px 14px;font-size:11.5px;font-weight:700;color:#555}
 .ped .p-row{border-radius:0;margin:0;border-bottom-width:0;padding:10px 14px}.ped .p-row:last-of-type{border-bottom-width:1px}
 .ped .p-row>div[data-l]::before{display:none}.ped .p-row .p-cli,.ped .p-row .p-ac{grid-column:auto}
-.ped .p-num{text-align:right}.ped .p-row .p-ac{text-align:right}.ped .p-row .p-ac .p-b{padding:7px 10px;font-size:12.5px}}
+.ped .p-num{text-align:right}.ped .p-row .p-ac{text-align:right}.ped .p-row .p-ac{white-space:nowrap}.ped .p-row .p-ac .p-b{padding:7px 10px;font-size:12.5px}}
 `;
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const MESL = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -171,7 +178,7 @@ const PedidosTela = (function () {
   function linha(p) {
     return `<div class="p-row${p.cancelado ? ' can' : ''}"><div data-l="Data">${dataF(p.data)}</div><div class="p-cli"><b>${esc(p.cliente)}</b>${p.cancelado ? ' <span class="p-tag">Cancelado</span>' : ''}<div class="p-m">${esc([cnpjF(p.cnpj), p.numero ? 'nº ' + p.numero : ''].filter(Boolean).join(' · '))}</div>${p.obs ? `<div class="p-m">${esc(p.obs)}</div>` : ''}</div>
       <div data-l="Representante">${esc(p.rep)}</div><div data-l="Marca e coleção"><b>${esc(p.marca)}</b><div class="p-m">${esc(p.colecao)}</div></div><div class="p-num" data-l="Peças">${num(p.pecas)}</div><div class="p-num" data-l="Valor por peça">${din(p.valor / p.pecas)}</div><div class="p-num p-val" data-l="Valor total"><b>${din(p.valor)}</b></div>
-      <div data-l="Entrega">${p.entregas.map(e => mesF(e.mes) + (p.entregas.length > 1 ? ' <span class="p-m">' + num(e.pct) + '%</span>' : '')).join('<br>')}</div><div class="p-ac">${D.pode.lanca ? `<button class="p-b" type="button" data-p="edita" data-v="${esc(p.id)}">Editar</button>` : ''}</div></div>`;
+      <div data-l="Entrega">${p.entregas.map(e => mesF(e.mes) + (p.entregas.length > 1 ? ' <span class="p-m">' + num(e.pct) + '%</span>' : '')).join('<br>')}</div><div class="p-ac">${(p.anexos || []).length ? `<button class="p-b p-ver" type="button" data-p="arqs" data-v="${esc(p.id)}" title="Ver a cópia do pedido" aria-label="Ver a cópia do pedido de ${esc(p.cliente)}">${CLIPE}${p.anexos.length > 1 ? p.anexos.length : ''}</button> ` : ''}${D.pode.lanca ? `<button class="p-b" type="button" data-p="edita" data-v="${esc(p.id)}">Editar</button>` : ''}</div></div>`;
   }
 
   /* ---------- metas da coleção ----------
@@ -256,12 +263,51 @@ const PedidosTela = (function () {
     } catch (e) { msg = e.message; } finally { ocupado = false; if (eu === T) desenha(); }
   }
 
+  /* ---------- anexos: cópia do pedido ---------- */
+  const CLIPE = '<svg class="p-clip" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-8.2 8.2a5.2 5.2 0 0 1-7.4-7.4l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.5a1.7 1.7 0 0 1-2.5-2.4l7.8-7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const PARTE = 3000000, MAXARQ = 5, MAXMB = 15, TIPOS = /\.(pdf|jpe?g|png|webp|xlsx?|csv)$/i;
+  const lerB64 = f => new Promise((ok, no) => { const l = new FileReader(); l.onload = () => ok(String(l.result).split(',')[1] || ''); l.onerror = () => no(new Error('Não foi possível ler o arquivo ' + f.name + '.')); l.readAsDataURL(f); });
+  function anexa(fs) {
+    msg = '';
+    [...fs].forEach(f => {
+      if (!TIPOS.test(f.name)) msg = 'O arquivo ' + f.name + ' não é aceito. Use PDF, foto ou Excel.';
+      else if (f.size > MAXMB * 1048576) msg = 'O arquivo ' + f.name + ' passa de ' + MAXMB + ' MB.';
+      else if (F.anexos.length >= MAXARQ) msg = 'Cada pedido aceita até ' + MAXARQ + ' arquivos.';
+      else F.anexos.push({ nome: f.name, file: f });
+    });
+    desenha();
+  }
+  /* os arquivos sobem em partes depois que o pedido foi gravado; se cair no meio, o pedido fica salvo e o arquivo continua na tela */
+  async function sobe(p) {
+    for (const a of F.anexos.filter(x => x.file)) {
+      const b = await lerB64(a.file), n = Math.max(1, Math.ceil(b.length / PARTE)); let x;
+      for (let i = 0; i < n; i++) x = await O.api('enviarAnexo', T, p.id, a.nome, i, n, b.substr(i * PARTE, PARTE));
+      a.id = x.id; delete a.file; p.anexos = x.pedido.anexos;
+    }
+    return p;
+  }
+  async function verAnexos(id) {
+    const p = D.pedidos.find(x => x.id === id), o = document.createElement('div'); o.className = 'p-ov';
+    o.innerHTML = `<div class="p-card" role="dialog" aria-label="Cópia do pedido"><div class="p-l"><h3>${esc(p.cliente)}${p.numero ? ' · nº ' + esc(p.numero) : ''}</h3><button class="p-b" type="button" data-x="1">Fechar</button></div>${p.anexos.map(a => `<button class="p-b p-arq" type="button" data-a="${esc(a.id)}">${CLIPE}<span>${esc(a.nome)}</span></button>`).join('')}<div data-r="arq"></div></div>`;
+    o.addEventListener('click', async ev => {
+      ev.stopPropagation();
+      if (ev.target === o || ev.target.closest('[data-x]')) return o.remove();
+      const b = ev.target.closest('[data-a]'); if (!b) return;
+      const el = o.querySelector('[data-r=arq]'); el.innerHTML = '<p class="p-m">Abrindo…</p>';
+      try {
+        const r = await O.api('abrirAnexo', T, p.id, b.dataset.a), u = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.b64), c => c.charCodeAt(0))], { type: r.tipo }));
+        el.innerHTML = (/^image\//.test(r.tipo) ? `<img src="${u}" alt="Cópia do pedido">` : '') + (O.demo ? '<p class="p-m">No sistema, aqui aparece o botão para abrir ou baixar o arquivo.</p>' : `<a class="p-b pri" href="${u}" target="_blank" download="${esc(r.nome)}">Baixar arquivo</a>`);
+      } catch (e) { el.innerHTML = '<div class="p-err">' + esc(e.message) + '</div>'; }
+    });
+    B.appendChild(o);
+  }
+
   /* ---------- lançar / editar ---------- */
   const chave = () => 'P' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(8, '0');
   function abreForm(p) {
     msg = ''; conf = false;
-    F = p ? { id: p.id, data: p.data, repEmail: p.repEmail, repNome: p.rep, cliente: p.cliente, cnpj: p.cnpj, marca: p.marca, colecao: p.colecao, numero: p.numero, pecas: num(p.pecas), valor: din(p.valor).slice(3), obs: p.obs, cancelado: p.cancelado, div: p.entregas.length > 1, ent: p.entregas.map(e => ({ mes: e.mes.slice(5), ano: e.mes.slice(0, 4), pct: String(e.pct).replace('.', ',') })) }
-      : { id: '', chave: chave(), data: D.hoje, repEmail: D.pode.todos ? '' : D.eu, cliente: '', cnpj: '', marca: '', colecao: '', numero: '', pecas: '', valor: '', obs: '', div: false, ent: [{ mes: '', ano: '', pct: '100' }] };
+    F = p ? { id: p.id, data: p.data, repEmail: p.repEmail, repNome: p.rep, cliente: p.cliente, cnpj: p.cnpj, marca: p.marca, colecao: p.colecao, numero: p.numero, pecas: num(p.pecas), valor: din(p.valor).slice(3), obs: p.obs, cancelado: p.cancelado, anexos: (p.anexos || []).slice(), div: p.entregas.length > 1, ent: p.entregas.map(e => ({ mes: e.mes.slice(5), ano: e.mes.slice(0, 4), pct: String(e.pct).replace('.', ',') })) }
+      : { id: '', chave: chave(), data: D.hoje, repEmail: D.pode.todos ? '' : D.eu, cliente: '', cnpj: '', marca: '', colecao: '', numero: '', pecas: '', valor: '', obs: '', anexos: [], div: false, ent: [{ mes: '', ano: '', pct: '100' }] };
     desenha(); window.scrollTo(0, 0);
   }
   function form() {
@@ -284,6 +330,7 @@ const PedidosTela = (function () {
       <div><span class="p-rot">Valor por peça (calculado sozinho)</span><div class="p-med" data-r="med">—</div></div>
       <label><span>Nº do pedido no sistema da marca</span><input class="p-i" data-c="numero" maxlength="40" value="${esc(F.numero)}"></label>
       <div class="p-w"><span class="p-rot">Previsão de entrega <em>*</em></span><div class="p-seg"><button type="button" class="p-b${F.div ? '' : ' on'}" data-p="div" data-v="">Entrega única</button><button type="button" class="p-b${F.div ? ' on' : ''}" data-p="div" data-v="1">Dividida por mês</button></div>${ent}${F.div ? '<div class="p-l" style="align-items:center"><button class="p-b" type="button" data-p="maismes">+ Mês</button><span data-r="soma" class="p-m"></span></div>' : ''}</div>
+      <div class="p-w"><span class="p-rot">Cópia do pedido</span>${F.anexos.map((a, i) => `<div class="p-arq">${CLIPE}<span>${esc(a.nome)}</span><button class="p-b lig" type="button" data-p="tiraarq" data-v="${i}" aria-label="Tirar ${esc(a.nome)}">✕</button></div>`).join('')}${F.anexos.length < MAXARQ ? `<label class="p-b p-add">${CLIPE}Anexar arquivo<input type="file" data-f="arq" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.xls,.xlsx,.csv"></label>` : ''}<small class="p-m">PDF, foto ou Excel, até ${MAXMB} MB cada.</small></div>
       <label class="p-w"><span>Observação</span><input class="p-i" data-c="obs" maxlength="500" value="${esc(F.obs)}"></label>
       ${msg ? `<div class="p-err p-w" role="alert">${esc(msg)}</div>` : ''}
       <div class="p-w p-top" style="margin:0"><button class="p-b pri" type="submit"${ocupado ? ' disabled' : ''}>${ocupado ? 'Salvando…' : F.id ? 'Salvar alterações' : 'Lançar pedido'}</button>${F.id ? `<button class="p-b lig" type="button" data-p="cancela"${ocupado ? ' disabled' : ''}>${F.cancelado ? 'Reativar pedido' : conf ? 'Confirmar: cancelar este pedido' : 'Cancelar pedido'}</button>` : ''}</div></form>`;
@@ -327,8 +374,9 @@ const PedidosTela = (function () {
   function salvar() {
     msg = falta(); if (msg) return desenha();
     const e = F.div ? F.ent.map(x => ({ mes: x.ano + '-' + x.mes, pct: lerNum(x.pct) })) : [{ mes: F.ent[0].ano + '-' + F.ent[0].mes, pct: 100 }];
-    const d = { id: F.id, chave: F.chave, data: F.data, repEmail: F.repEmail, cliente: F.cliente, cnpj: F.cnpj, marca: F.marca, colecao: F.colecao, numero: F.numero, pecas: lerNum(F.pecas), valor: lerNum(F.valor), entregas: e, obs: F.obs };
-    envia(() => O.api('salvarPedido', T, d), F.id ? 'Pedido alterado' : 'Pedido lançado');
+    const d = { id: F.id, chave: F.chave, data: F.data, repEmail: F.repEmail, cliente: F.cliente, cnpj: F.cnpj, marca: F.marca, colecao: F.colecao, numero: F.numero, pecas: lerNum(F.pecas), valor: lerNum(F.valor), entregas: e, obs: F.obs, anexos: F.anexos.filter(a => a.id).map(a => a.id) };
+    const novo = !F.id;
+    envia(async () => { const r = await O.api('salvarPedido', T, d); guarda(r.pedido); F.id = r.pedido.id; try { await sobe(r.pedido); } catch (x) { throw new Error('O pedido foi salvo, mas o arquivo não subiu: ' + x.message + ' Toque em Salvar para tentar de novo.'); } return r; }, !novo ? 'Pedido alterado' : 'Pedido lançado');
   }
 
   /* ---------- eventos ---------- */
@@ -345,6 +393,8 @@ const PedidosTela = (function () {
     if (a === 'mrep') { mf.rep = mf.rep === v ? '' : v; return desenha(); }
     if (a === 'msit') { mf.sit = v; return desenha(); }
     if (a === 'novo') return abreForm(null);
+    if (a === 'arqs') return verAnexos(v);
+    if (a === 'tiraarq') { F.anexos.splice(Number(v), 1); return desenha(); }
     if (a === 'edita') return abreForm(D.pedidos.find(p => p.id === v));
     if (a === 'volta') { F = null; return desenha(); }
     if (a === 'mais') { lim += 60; return refaz(); }
@@ -372,6 +422,7 @@ const PedidosTela = (function () {
   function muda(ev) {
     ev.stopPropagation();
     const t = ev.target.dataset;
+    if (t.f === 'arq') return anexa(ev.target.files);
     if (t.f === 'can') { fil.can = ev.target.checked; return refaz(); }
     if (t.f === 'mlote') { if (ev.target.value) mVis().forEach(k => { if (MF.cli[k].on) MF.cli[k].rep = ev.target.value; }); B.querySelector('[data-r=mlin]').innerHTML = mLinhas(); return; }
     if (t.f === 'mq' || t.f === 'mb') return;
