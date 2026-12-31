@@ -46,7 +46,7 @@ function salvarSessao(r) {
 }
 function sair(expirou) {
   if (S && !expirou) api('sair', S.token).catch(() => { });
-  S = null; D = null; MKD = null; mkPode = false; EST = null; estPode = false; estOut = {}; store.del('sessao');
+  S = null; D = null; MKD = null; mkPode = false; EST = null; estPode = false; estOut = {}; window.PedidosTela.limpar(); store.del('sessao');
   tela = 'login'; render();
   if (expirou) toast('Sua sessão expirou. Entre de novo.');
 }
@@ -222,7 +222,7 @@ TELAS.home = () => {
 };
 function inicio() {
   if (S.papel === 'master') return topo('Painel master') + `<main class="main">
-    <div class="list">${['Clientes', 'Representantes', 'Marcas e coleções', 'Grupos de lojas', 'Atender cliente', 'Aprovações', 'Estoques', 'Backoffice', 'Senhas e bloqueios', 'Marketing'].map(x => `<button class="item" data-mp="${x}"><span class="t"><b>${x}</b></span><span class="arr">›</span></button>`).join('')}</div>
+    <div class="list">${['Clientes', 'Representantes', 'Marcas e coleções', 'Grupos de lojas', 'Atender cliente', 'Aprovações', 'Estoques', 'Backoffice', 'Senhas e bloqueios', 'Marketing', 'Pedidos e metas'].map(x => `<button class="item" data-mp="${x}"><span class="t"><b>${x}</b></span><span class="arr">›</span></button>`).join('')}</div>
     <p class="mut small" style="margin-top:12px">Em construção: cada área abre igual à do computador.</p></main>`;
   if (S.papel === 'cliente') {
     const ms = (D.marcas || []);
@@ -243,7 +243,8 @@ function inicio() {
     ${D.podeAprovarCad && D.pendentes ? `<div class="card" style="border-color:var(--red)"><b>${D.pendentes} cadastro(s) para aprovar</b></div>` : ''}
   </main>`;
 }
-function pedidos() { return topo('Pedidos') + `<main class="main"><div class="empty">Histórico de pedidos: em construção.</div></main>`; }
+/* controle de vendas já validadas na fábrica (pedidos.js, o mesmo arquivo da Central do computador) */
+function pedidos() { return topo(S.papel === 'cliente' ? 'Pedidos' : 'Pedidos e metas') + (S.papel === 'cliente' ? '' : '<main class="main" id="pedBox"></main>') + (S.papel !== 'cliente' ? '' : `<main class="main"><div class="empty">Histórico de pedidos: em construção.</div></main>`); }
 function clientes() {
   const cs = (D && D.clientes) || [];
   return topo('Clientes') + `<main class="main"><button class="btn sec" data-novocli="1">+ Cadastrar cliente</button><div style="height:12px"></div><div class="search"><input class="inp" id="cBusca" placeholder="Buscar por nome, CNPJ ou cidade"></div><div style="height:10px"></div>
@@ -265,6 +266,7 @@ function conta() {
   </main>`;
 }
 POS.home = () => {
+  const pb = document.getElementById('pedBox'); if (pb) window.PedidosTela.abrir(pb, { api, token: S.token, toast });
   const b = document.getElementById('bSair'); if (b) b.onclick = () => sair(false);
   const cr = document.getElementById('cRep'); if (cr) cr.onchange = () => store.set('repCli', cr.value);
   const cb = document.getElementById('cBusca');
@@ -849,7 +851,7 @@ $app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.novocli) return abrirCliForm(null, tela === 'escolherCli' ? 'escolherCli' : 'home');
   if (b.dataset.editcli) return abrirCliForm((D.clientes || []).find(c => c.cnpj === b.dataset.editcli), tela);
-  if (b.dataset.mp) { if (b.dataset.mp === 'Senhas e bloqueios') { sb.sel = null; tela = 'senhas'; return render(); } if (b.dataset.mp === 'Marketing') { MKD = null; tela = 'mkt'; return render(); } if (b.dataset.mp === 'Estoques') { EST = null; estOut = {}; tela = 'est'; return render(); } return toast('Essa área ainda está em construção no app. Use no computador.'); }
+  if (b.dataset.mp) { if (b.dataset.mp === 'Senhas e bloqueios') { sb.sel = null; tela = 'senhas'; return render(); } if (b.dataset.mp === 'Pedidos e metas') { aba = 'pedidos'; tela = 'home'; return render(); } if (b.dataset.mp === 'Marketing') { MKD = null; tela = 'mkt'; return render(); } if (b.dataset.mp === 'Estoques') { EST = null; estOut = {}; tela = 'est'; return render(); } return toast('Essa área ainda está em construção no app. Use no computador.'); }
   if (b.dataset.sbtipo) { sb.tipo = b.dataset.sbtipo; sb.q = ''; return render(); }
   if (b.dataset.sbsel) { sb.sel = b.dataset.sbsel; sb.msg = ''; sb.ok = ''; sb.conf = ''; tela = 'senhaDet'; return render(); }
   if (b.dataset.sbacao) return sbAcao(b.dataset.sbacao);
