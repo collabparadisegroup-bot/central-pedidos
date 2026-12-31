@@ -125,7 +125,7 @@ window.PedidosTela = (function () {
     box.innerHTML = ''; box.appendChild(B);
     B.addEventListener('click', clique); B.addEventListener('input', digita); B.addEventListener('change', muda);
     B.addEventListener('submit', ev => { ev.preventDefault(); if (MF) salvarMeta(); else salvar(); });
-    if (D && (F || MF || IM || Date.now() - lido < 60000)) desenha(); else carregar();   // dado velho é buscado de novo; o que está sendo digitado fica
+    if (D && (F || MF || IM || Date.now() - lido < 60000)) desenha(); else carregar(); /* dado velho é buscado de novo; o que está sendo digitado fica */
   }
   async function carregar() {
     const eu = T; B.innerHTML = '<div class="p-vz">Carregando os pedidos…</div>';
