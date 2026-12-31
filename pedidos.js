@@ -62,6 +62,9 @@ const PedidosTela = (function () {
 .ped .p-nav{overflow-x:auto}.ped .p-nav button{white-space:nowrap}
 .ped .p-ml.p-mlh{display:none;font-size:12.5px;font-weight:700;color:#444;border-top:0;padding-bottom:4px}
 .ped [data-vazio]{border-color:#e0a34a;background:#fffaf2}.ped .p-mc>.p-l:first-child{display:grid;grid-template-columns:1fr 1fr}.ped .p-mc .p-tag{justify-self:start}
+.ped .p-imp{margin-bottom:12px}.ped .p-imp>p{margin:0 0 12px}.ped .p-imp>.p-b{margin:0 8px 12px 0}.ped .p-add{position:relative;display:inline-block}
+.ped .p-de{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:center;padding:7px 0}.ped .p-de em{color:#ad0005;font-style:normal}.ped .p-de>span{overflow-wrap:anywhere}.ped .p-de .p-i+.p-i{margin-top:6px}
+.ped .p-kpi .al{border-color:#e0a34a;background:#fffaf2}
 .ped .p-t i.ok{background:#1f7a3a}
 .ped .p-nav{display:flex;gap:4px;border-bottom:1px solid #e3e1dc;margin-bottom:14px}
 .ped .p-nav button{border:0;background:none;padding:10px 12px;font-weight:700;color:#6b6b6b;border-bottom:3px solid transparent;cursor:pointer;font-size:15px}
@@ -80,6 +83,7 @@ const PedidosTela = (function () {
 .ped .p-kpi{grid-template-columns:repeat(4,1fr)}.ped .p-form{grid-template-columns:1fr 1fr}.ped .p-form .p-w{grid-column:1/-1}
 .ped .p-fil{grid-template-columns:repeat(4,1fr)}}
 @container (min-width:900px){
+.ped .p-map{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}.ped .p-pan.p-dois{grid-template-columns:1fr 1fr}
 .ped .p-fil.p-frel{grid-template-columns:repeat(3,1fr)}
 .ped .p-i{font-size:14px;height:42px}.ped .p-kpi b{font-size:30px}
 .ped .p-pan{grid-template-columns:repeat(3,1fr);align-items:start}
@@ -109,13 +113,14 @@ const PedidosTela = (function () {
     return s === '' ? NaN : Number(s);
   }
   let B = null, O = null, T = '', D = null, F = null, msg = '', conf = false, ocupado = false, lim = 60;
+  let IM = null;
   let rl = { marca: '', col: '', per: '' };
   let aba = 'ped', MA = '', MF = null, mq = '', mf = { q: '', rep: '', sit: '' };
   let fil = { q: '', per: '', rep: '', marca: '', col: '', can: false };
 
   function abrir(box, opts) {
     if (!document.getElementById('pedCss')) { const s = document.createElement('style'); s.id = 'pedCss'; s.textContent = CSS; document.head.appendChild(s); }
-    if (T !== opts.token) { D = null; F = null; MF = null; MA = ''; aba = 'ped'; rl = { marca: '', col: '', per: '' }; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
+    if (T !== opts.token) { D = null; F = null; MF = null; IM = null; MA = ''; aba = 'ped'; rl = { marca: '', col: '', per: '' }; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
     B = document.createElement('div'); B.className = 'ped'; O = opts;
     box.innerHTML = ''; box.appendChild(B);
     B.addEventListener('click', clique); B.addEventListener('input', digita); B.addEventListener('change', muda);
@@ -129,6 +134,7 @@ const PedidosTela = (function () {
   }
   function desenha() {
     if (F) { B.innerHTML = form(); return media(); }
+    if (IM) { B.innerHTML = telaImp(); return; }
     if (MF) { B.innerHTML = formMeta(); return somaMeta(); }
     B.innerHTML = `<div class="p-nav"><button type="button" data-p="aba" data-v="ped" class="${aba === 'ped' ? 'on' : ''}">Pedidos</button><button type="button" data-p="aba" data-v="met" class="${aba === 'met' ? 'on' : ''}">Metas das coleções</button>${D.pode.resumo ? `<button type="button" data-p="aba" data-v="rel" class="${aba === 'rel' ? 'on' : ''}">Relatórios</button>` : ''}</div>` + (aba === 'rel' ? relTela() : aba === 'met' ? (MA ? metaDet() : metaLista()) : painel());
   }
@@ -165,7 +171,7 @@ const PedidosTela = (function () {
   function painel() {
     const anos = unicos(p => p.data.slice(0, 4)).reverse(), reps = [...new Map(D.pedidos.map(p => [p.repEmail, p.rep])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
     const cols = [...new Set(D.pedidos.filter(p => !fil.marca || p.marca === fil.marca).map(p => p.colecao))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    return `<div class="p-top">${D.pode.lanca ? '<button class="p-b pri" type="button" data-p="novo">+ Lançar pedido</button>' : ''}${D.pode.metas ? '<button class="p-b pri" type="button" data-p="mnova">+ Lançar meta da coleção</button>' : ''}<button class="p-b" type="button" data-p="recarrega">Atualizar</button>${D.planilha ? `<a class="p-b" href="${esc(D.planilha)}" target="_blank" rel="noopener">Abrir planilha ↗</a>` : ''}</div>
+    return `<div class="p-top">${D.pode.lanca ? '<button class="p-b pri" type="button" data-p="novo">+ Lançar pedido</button>' : ''}${D.pode.metas ? '<button class="p-b pri" type="button" data-p="mnova">+ Lançar meta da coleção</button>' : ''}${D.pode.lanca ? '<button class="p-b" type="button" data-p="imp">Subir planilha</button>' : ''}<button class="p-b" type="button" data-p="recarrega">Atualizar</button>${D.planilha ? `<a class="p-b" href="${esc(D.planilha)}" target="_blank" rel="noopener">Abrir planilha ↗</a>` : ''}</div>
       <div class="p-fil"><input class="p-i p-bus" data-f="q" placeholder="Buscar cliente, CNPJ ou nº do pedido" aria-label="Buscar" value="${esc(fil.q)}">
       ${sel('per', fil.per, 'Todo o período', [['mes', 'Este mês'], ['ant', 'Mês passado']].concat(anos.map(a => [a, 'Ano de ' + a])))}
       ${D.pode.todos ? sel('rep', fil.rep, 'Todos os representantes', reps) : ''}${sel('marca', fil.marca, 'Todas as marcas', unicos(p => p.marca).map(m => [m, m]))}${sel('col', fil.col, 'Todas as coleções', cols.map(m => [m, m]))}</div>
@@ -318,8 +324,11 @@ const PedidosTela = (function () {
       ${R.t.filter(t => t.nome !== 'Pedidos').map(t => `<div class="p-card p-rt"><h3>${esc(t.nome)}</h3>${t.nota ? `<p class="p-m" style="margin:0 0 6px">${esc(t.nota)}</p>` : ''}<div class="p-sc"><table><thead><tr>${t.cols.map(c => `<th class="${c[1]}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${t.lin.slice(0, 30).map(l => `<tr>${l.map((v, i) => `<td class="${t.cols[i][1]}">${esc(fmtC(v, t.cols[i][1]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.lin.length > 30 ? `<p class="p-m">Mostrando 30 de ${num(t.lin.length)}. O arquivo traz todos.</p>` : ''}</div>`).join('')}<p class="p-m">O arquivo também traz a lista completa de pedidos.</p>`}`;
   }
   async function baixa(tipo) {
-    const R = rel(), pdf = tipo === 'pdf', mime = pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    const nome = ('relatorio-' + nor([rl.marca || 'todas-as-marcas', rl.col, rl.per].filter(Boolean).join('-')).replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + '-' + D.hoje + '.' + tipo);
+    const R = rel();
+    return entrega(R, tipo, 'relatorio-' + nor([rl.marca || 'todas-as-marcas', rl.col, rl.per].filter(Boolean).join('-')).replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + '-' + D.hoje + '.' + tipo);
+  }
+  async function entrega(R, tipo, nome) {
+    const pdf = tipo === 'pdf', mime = pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     try {
       const b = new Blob([pdf ? fazPdf(R) : fazXlsx(R)], { type: mime });
       if (O.salvar) { await O.salvar(nome, b); return; }
@@ -334,7 +343,7 @@ const PedidosTela = (function () {
     const X = s => esc(String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')), L = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
     const cel = (v, t, l, c, st) => { const ref = L(c) + l; if (v === '' || v == null) return ''; if (t === 'x') return `<c r="${ref}" s="6"><v>${Math.round(Date.UTC(+v.slice(0, 4), v.slice(5, 7) - 1, +v.slice(8, 10)) / 864e5) + 25569}</v></c>`; return typeof v === 'number' ? `<c r="${ref}" s="${st != null ? st : { n: 2, d: 3, p: 4, t: 0 }[t]}"><v>${v}</v></c>` : `<c r="${ref}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`; };
     const NS = 'xmlns="http:/' + '/schemas.openxmlformats.org/spreadsheetml/2006/main"', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', B0 = 'http:/' + '/schemas.openxmlformats.org/';
-    const folhas = [{ n: 'Resumo', x: `${H}<worksheet ${NS}><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/></cols><sheetData><row r="1">${cel(R.tit, 't', 1, 0, 5)}</row><row r="2">${cel(R.sub, 't', 2, 0)}</row>${R.k.map(([n, v, t], i) => `<row r="${i + 4}">${cel(n, 't', i + 4, 0)}${cel(v, t, i + 4, 1)}</row>`).join('')}</sheetData></worksheet>` }]
+    const folhas = (R.k ? [{ n: 'Resumo', x: `${H}<worksheet ${NS}><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/></cols><sheetData><row r="1">${cel(R.tit, 't', 1, 0, 5)}</row><row r="2">${cel(R.sub, 't', 2, 0)}</row>${R.k.map(([n, v, t], i) => `<row r="${i + 4}">${cel(n, 't', i + 4, 0)}${cel(v, t, i + 4, 1)}</row>`).join('')}</sheetData></worksheet>` }] : [])
       .concat(R.t.map(t => { const fim = L(t.cols.length - 1) + (t.lin.length + 1); return { n: t.nome, ref: `$A$1:$${L(t.cols.length - 1)}$${t.lin.length + 1}`, x: `${H}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${t.cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c[2] + 3}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${t.cols.map((c, i) => cel(c[0], 't', 1, i, 1)).join('')}</row>${t.lin.map((l, j) => `<row r="${j + 2}">${l.map((v, i) => cel(v, t.cols[i][1], j + 2, i)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${fim}"/></worksheet>` }; }));
     const arq = [['[Content_Types].xml', `${H}<Types xmlns="${B0}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${folhas.map((f, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
       ['_rels/.rels', `${H}<Relationships xmlns="${B0}package/2006/relationships"><Relationship Id="rId1" Type="${B0}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
@@ -402,6 +411,184 @@ const PedidosTela = (function () {
     MF.meta = din(tot).slice(3); const fora = ps.filter(p => !us.has(p.id)).length;
     MF.info = `Metas preenchidas com a venda de ${marca} ${colecao}${g ? (g > 0 ? ' mais ' : ' menos ') + num(Math.abs(g)) + '%' : ''}, arredondadas de 100 em 100 reais. Quem não comprou ficou sem valor para você definir.${fora ? ' ' + fora + ' pedido(s) de clientes sem cadastro ficaram de fora.' : ''}`;
     desenha();
+  }
+
+  /* ---------- subir planilha com vendas antigas ----------
+     O arquivo é lido no aparelho da pessoa. Nada é lançado antes da conferência. */
+  const CAMPOS = [
+    ['rep', 'Representante', 1, ['representante', 'vendedor', 'rep', 'nome do representante', 'nome representante']],
+    ['cliente', 'Cliente', 1, ['cliente', 'nome fantasia', 'fantasia', 'loja', 'razao social', 'nome do cliente', 'nome cliente']],
+    ['cnpj', 'CNPJ', 0, ['cnpj', 'cnpj do cliente', 'cnpj cliente', 'cpf cnpj', 'cnpj cpf']],
+    ['marca', 'Marca', 1, ['marca', 'grife']],
+    ['colecao', 'Coleção', 1, ['colecao', 'temporada', 'estacao']],
+    ['pecas', 'Quantidade de peças', 1, ['pecas', 'quantidade de pecas', 'quantidade', 'qtd', 'qtde', 'qtd pecas', 'qtde pecas', 'total de pecas', 'pares']],
+    ['valor', 'Valor total', 1, ['valor total', 'valor', 'total', 'valor do pedido', 'valor total do pedido', 'valor liquido', 'vlr total', 'total liquido']],
+    ['entrega', 'Mês de entrega', 1, ['mes de entrega', 'entrega', 'previsao de entrega', 'data de entrega', 'data entrega', 'previsao', 'mes entrega', 'prev entrega']],
+    ['data', 'Data do pedido', 1, ['data do pedido', 'data', 'data pedido', 'emissao', 'data de emissao', 'data emissao', 'dt pedido']],
+    ['numero', 'Nº do pedido', 0, ['n do pedido', 'numero do pedido', 'numero', 'pedido', 'no pedido', 'n pedido', 'num pedido', 'numero pedido', 'cod pedido']],
+    ['obs', 'Observação', 0, ['observacao', 'obs', 'observacoes']]];
+  const FIXO = ['rep', 'marca', 'colecao', 'entrega', 'data'];
+  const chH = t => nor(t).replace(/[º°ª]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  async function lerXlsx(buf) {
+    const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder(); let e = buf.byteLength - 22;
+    while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('O arquivo não abriu. Salve no Excel como .xlsx e tente de novo.');
+    const ar = {}; let o = v.getUint32(e + 16, true);
+    for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+      const n = v.getUint16(o + 28, true); ar[dec.decode(u8.subarray(o + 46, o + 46 + n))] = [v.getUint16(o + 10, true), v.getUint32(o + 20, true), v.getUint32(o + 42, true)];
+      o += 46 + n + v.getUint16(o + 30, true) + v.getUint16(o + 32, true);
+    }
+    const abre = async n => {
+      const x = ar[n]; if (!x) return null; const st = x[2] + 30 + v.getUint16(x[2] + 26, true) + v.getUint16(x[2] + 28, true); let d = u8.subarray(st, st + x[1]);
+      if (x[0] === 8) { if (!window.DecompressionStream) throw new Error('Este navegador é antigo para ler Excel. Atualize ou salve a planilha como CSV.'); d = new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+      return new DOMParser().parseFromString(dec.decode(d), 'application/xml');
+    };
+    const tg = (d, n) => d ? [...d.getElementsByTagNameNS('*', n)] : [], tx = d => tg(d, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+    const wb = await abre('xl/workbook.xml'), rl_ = {}; tg(await abre('xl/_rels/workbook.xml.rels'), 'Relationship').forEach(x => { rl_[x.getAttribute('Id')] = x.getAttribute('Target'); });
+    const ss = tg(await abre('xl/sharedStrings.xml'), 'si').map(tx), out = [];
+    for (const f of tg(wb, 'sheet')) {
+      if (/hidden/i.test(f.getAttribute('state') || '')) continue;
+      const id = [...f.attributes].find(a => a.localName === 'id' && a.name !== 'sheetId'), al = id && rl_[id.value]; if (!al) continue;
+      const d = await abre(al[0] === '/' ? al.slice(1) : 'xl/' + al), lin = [];
+      tg(d, 'row').forEach((rw, ri) => {
+        const l = [], nr = Number(rw.getAttribute('r')) || ri + 1;
+        [...rw.children].filter(c => c.localName === 'c').forEach((c, ci) => {
+          const m = /^[A-Z]+/.exec(c.getAttribute('r') || ''), k = m ? [...m[0]].reduce((a, x) => a * 26 + x.charCodeAt(0) - 64, 0) - 1 : ci, t = c.getAttribute('t'), vv = tg(c, 'v')[0], w = vv ? vv.textContent : '';
+          l[k] = t === 's' ? ss[+w] || '' : t === 'inlineStr' ? tx(c) : t === 'e' ? '' : t === 'str' || t === 'b' ? w : w === '' ? '' : Number(w);
+        });
+        lin.push({ n: nr, c: Array.from(l, x => x == null ? '' : x) });
+      });
+      out.push({ nome: f.getAttribute('name'), lin });
+    }
+    return out;
+  }
+  function lerCsv(buf) {
+    let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder('windows-1252').decode(buf); }
+    t = t.replace(/^\ufeff/, ''); const l1 = t.split('\n')[0], sp = [';', '\t', ','].sort((a, b) => l1.split(b).length - l1.split(a).length)[0], lin = []; let l = [], c = '', q = false, n = 1;
+    for (let i = 0; i <= t.length; i++) {
+      const x = t[i];
+      if (q) { if (x === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else if (x === undefined) { q = false; i--; } else c += x; } else if (x === '"' && !c) q = true;
+      else if (x === sp) { l.push(c); c = ''; } else if (x === '\n' || x === undefined) { l.push(c.replace(/\r$/, '')); lin.push({ n: n++, c: l }); l = []; c = ''; } else c += x;
+    }
+    return [{ nome: 'CSV', lin }];
+  }
+  /* datas: número do Excel, 15/03/2027 ou 2027-03-15 */
+  const iso = (a, m, d) => { a = +a; m = +m; d = +d; if (a < 100) a += 2000; const x = new Date(Date.UTC(a, m - 1, d)); return a >= 2020 && a < 2100 && x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : ''; };
+  function lerData(v) {
+    if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(String(v).trim())) { const x = new Date(Math.floor(Number(v) - 25569) * 864e5); return v > 43830 && v < 73000 ? x.toISOString().slice(0, 10) : ''; }
+    const t = String(v).trim(); let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t); if (m) return iso(m[1], m[2], m[3]);
+    m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})\b/.exec(t); return m ? iso(m[3], m[2], m[1]) : '';
+  }
+  function lerMes(v) {
+    const d = lerData(v); if (d) return d.slice(0, 7); const t = nor(v).trim(); let m = /^(\d{1,2})[\/.\- ](\d{2}|\d{4})$/.exec(t), k = m ? +m[1] : 0;
+    if (!m) { const y = /^(\d{4})-(\d{1,2})$/.exec(t); if (y) { m = [0, 0, y[1]]; k = +y[2]; } }
+    if (!m) { m = /^([a-z]{3,9})\.?[\/.\- ]*(?:de )?(\d{2}|\d{4})$/.exec(t); if (m) k = MESL.findIndex((x, i) => nor(x) === m[1] || MES[i] === m[1]) + 1; }
+    return m && k >= 1 && k <= 12 ? iso(m[2], k, 1).slice(0, 7) : '';
+  }
+  /* "mar/27", "mar/27 50%, abr/27 50%" ou "mar/27, abr/27" (divide igual) */
+  function lerEnt(v) {
+    if (typeof v === 'number') { const m = lerMes(v); return m ? [{ mes: m, pct: 100 }] : null; }
+    const l = String(v).split(/[,;|]|\s+e\s+/).map(x => x.trim()).filter(Boolean).map((x, i, a) => { const p = /\(?\s*(\d+(?:[.,]\d+)?)\s*%\s*\)?/.exec(x); return { mes: lerMes(x.replace(p ? p[0] : '', '').trim()), pct: p ? lerNum(p[1]) : null }; });
+    if (!l.length || l.length > 12 || l.some(x => !x.mes) || new Set(l.map(x => x.mes)).size !== l.length) return null;
+    if (l.every(x => x.pct == null)) { const q = Math.floor(10000 / l.length) / 100; l.forEach((x, i) => { x.pct = i ? q : Math.round((100 - q * (l.length - 1)) * 100) / 100; }); }
+    return l.some(x => !(x.pct > 0)) || Math.abs(l.reduce((s, x) => s + x.pct, 0) - 100) > 0.05 ? null : l;
+  }
+  const nInt = v => typeof v === 'number' ? v : lerNum(v), negat = v => typeof v === 'string' && /^\s*(-|\()/.test(v);
+  function cabecalho(f) {
+    let b = { q: -1, i: 0 };
+    f.lin.slice(0, 25).forEach((l, i) => { const q = CAMPOS.filter(c => l.c.some(x => c[3].includes(chH(x)))).length; if (q > b.q) b = { q, i }; });
+    return b;
+  }
+  function usaFolha(k) {
+    const f = IM.fol[k]; IM.k = k; const h = cabecalho(f), cab = (f.lin[h.i] || { c: [] }).c; IM.h = h.i; IM.cab = cab; IM.map = {}; IM.fixo = {}; IM.dep = {}; IM.ok = false; const us = new Set();
+    CAMPOS.forEach(c => { for (const a of c[3]) { const i = cab.findIndex((x, j) => !us.has(j) && chH(x) === a); if (i >= 0) { IM.map[c[0]] = String(i); us.add(i); break; } } if (IM.map[c[0]] == null) IM.map[c[0]] = ''; });
+    const t = nor(IM.nome + ' ' + f.nome).replace(/[^a-z0-9]+/g, ' '); const m = D.marcas.find(x => (' ' + t + ' ').includes(' ' + nor(x.nome).replace(/[^a-z0-9]+/g, ' ') + ' '));
+    if (!IM.map.marca && m) { IM.map.marca = '='; IM.fixo.marca = m.nome; }
+  }
+  async function abreArq(f) {
+    msg = ''; if (!f) return;
+    try {
+      if (f.size > 20 * 1048576) throw new Error('A planilha passa de 20 MB.');
+      if (!/\.(xlsx|xlsm|csv|txt)$/i.test(f.name)) throw new Error(/\.xls$/i.test(f.name) ? 'Esse é o formato antigo do Excel (.xls). Abra e salve como .xlsx.' : 'Escolha uma planilha Excel (.xlsx) ou CSV.');
+      const b = await f.arrayBuffer(), fol = (/\.(csv|txt)$/i.test(f.name) ? lerCsv(b) : await lerXlsx(b)).filter(x => x.lin.length);
+      if (!fol.length) throw new Error('A planilha está vazia.');
+      IM = { nome: f.name, fol, soma: true, seed: chave() }; let k = 0, q = -1; fol.forEach((x, i) => { const c = cabecalho(x).q; if (c > q) { q = c; k = i; } }); usaFolha(k);
+    } catch (e) { IM = { nome: '' }; msg = e.message || 'Não foi possível ler a planilha.'; }
+    desenha();
+  }
+  const acha = (l, v, f) => { const n = cn(v); if (!n) return null; const e = l.filter(x => cn(f(x)) === n); if (e.length === 1) return e[0]; const p = l.filter(x => cn(f(x)).startsWith(n) || n.startsWith(cn(f(x)))); return n.length > 2 && p.length === 1 ? p[0] : null; };
+  function confere() {
+    const f = IM.fol[IM.k], R = { ok: [], ruim: [], ja: [], semCad: new Set(), dep: { rep: new Map(), marca: new Map() }, rep: 0 };
+    const pega = (l, c) => IM.map[c] === '=' ? IM.fixo[c] || '' : IM.map[c] === '' ? '' : l.c[+IM.map[c]] == null ? '' : l.c[+IM.map[c]], tx = v => String(v).replace(/\s+/g, ' ').trim();
+    let ls = [];
+    f.lin.slice(IM.h + 1).forEach(l => {
+      if (!l.c.some(x => tx(x))) return;
+      const er = [], o = { n: l.n }, rv = tx(pega(l, 'rep')), mv = tx(pega(l, 'marca')), cv = tx(pega(l, 'cliente'));
+      let cj = dig(pega(l, 'cnpj')); if (cj && cj.length < 14 && cj.length > 10) cj = cj.padStart(14, '0');
+      if (!rv && !cv && !cj && /^(sub)?totais?|^total/.test(nor(l.c.map(tx).find(Boolean)))) return;
+      const pr = (t, v, lst, fn) => { if (!v) return null; const d = IM.dep[t + ':' + cn(v)], a = d ? lst.find(x => (t === 'rep' ? x.email : x.nome) === d) : acha(lst, v, fn); if (!a || d) R.dep[t].set(cn(v), { v, d: d || '' }); return a; };
+      const rp = D.reps.find(x => x.email === nor(rv)) || pr('rep', rv, D.reps, x => x.nome); if (rp) { o.repEmail = rp.email; o.rep = rp.nome; } else er.push(rv ? 'representante "' + rv + '" não encontrado' : 'sem representante');
+      const mm = pr('marca', mv, D.marcas, x => x.nome); if (mm) o.marca = mm.nome; else er.push(mv ? 'marca "' + mv + '" não encontrada' : 'sem marca');
+      if (cj && cj.length !== 14) er.push('CNPJ incompleto');
+      const pn = cv ? D.clientes.filter(x => cn(x.nome) === cn(cv) || (x.razao && cn(x.razao) === cn(cv))) : [], cl = cj ? D.clientes.find(x => x.cnpj === cj) : pn.length === 1 ? pn[0] : null;
+      o.cliente = cl ? cl.nome : cv; o.cnpj = cl ? cl.cnpj : cj; o.novo = !cl; if (!o.cliente) er.push('sem cliente');
+      o.colecao = tx(pega(l, 'colecao')); if (!o.colecao) er.push('sem coleção'); else if (mm) { const c = mm.colecoes.find(x => cn(x) === cn(o.colecao)); if (c) o.colecao = c; }
+      const pv = pega(l, 'pecas'), vv = pega(l, 'valor'); o.pecas = nInt(pv); o.valor = Math.round(nInt(vv) * 100) / 100;
+      if (!(o.pecas > 0) || o.pecas % 1 || negat(pv)) er.push('quantidade de peças inválida'); if (!(o.valor > 0) || negat(vv)) er.push('valor inválido');
+      const ev = pega(l, 'entrega'); o.entregas = lerEnt(ev); if (!o.entregas) er.push(tx(ev) ? 'mês de entrega "' + tx(ev) + '" não entendido' : 'sem mês de entrega');
+      const dv = pega(l, 'data'); o.data = tx(dv) ? lerData(dv) : ''; if (!o.data) er.push(tx(dv) ? 'data "' + tx(dv) + '" não entendida' : 'sem data do pedido');
+      o.numero = tx(pega(l, 'numero')).slice(0, 40); o.obs = tx(pega(l, 'obs')).slice(0, 500);
+      if (er.length) R.ruim.push({ n: l.n, c: o.cliente, er }); else ls.push(o);
+    });
+    /* o mesmo número repetido na planilha costuma ser um pedido aberto em várias linhas */
+    const kn = o => o.numero ? cn(o.marca) + '|' + cn(o.numero) : '', gr = new Map(); ls.forEach(o => { const k = kn(o); if (k) gr.set(k, (gr.get(k) || []).concat(o)); });
+    const nRuim = new Set(); 
+    gr.forEach(g => {
+      if (g.length < 2) return; R.rep += g.length;
+      const a = g[0]; if (!IM.soma || g.some(x => x.cliente !== a.cliente || x.cnpj !== a.cnpj || x.repEmail !== a.repEmail || cn(x.colecao) !== cn(a.colecao))) { g.forEach(x => { nRuim.add(x); R.ruim.push({ n: x.n, c: x.cliente, er: ['nº ' + x.numero + ' repetido' + (IM.soma ? ' com cliente, representante ou coleção diferente' : '')] }); }); return; }
+      const v = g.reduce((s, x) => s + x.valor, 0), em = {}; g.forEach(x => x.entregas.forEach(e => { em[e.mes] = (em[e.mes] || 0) + x.valor * e.pct / 100; }));
+      const ms = Object.keys(em).sort(); let rs = 100; const en = ms.map((m, i) => { const p = i === ms.length - 1 ? Math.round(rs * 100) / 100 : Math.round(em[m] / v * 10000) / 100; rs -= p; return { mes: m, pct: p }; }).filter(e => e.pct > 0);
+      a.pecas = g.reduce((s, x) => s + x.pecas, 0); a.valor = Math.round(v * 100) / 100; a.entregas = en; g.slice(1).forEach(x => nRuim.add(x));
+    });
+    ls = ls.filter(o => !nRuim.has(o));
+    const at = D.pedidos.filter(p => !p.cancelado), nums = new Set(at.map(kn).filter(Boolean)), ig = p => [p.data, p.cnpj || cn(p.cliente), cn(p.marca), cn(p.colecao), p.pecas, p.valor.toFixed(2)].join('|'), igs = new Set(at.map(ig));
+    ls.forEach(o => { if (kn(o) ? nums.has(kn(o)) : igs.has(ig(o))) R.ja.push(o); else { if (o.novo) R.semCad.add(o.cliente); o.chave = IM.seed + 'L' + o.n; R.ok.push(o); } });
+    R.ruim.sort((a, b) => a.n - b.n); return R;
+  }
+  function telaImp() {
+    const topo = `<div class="p-top"><button class="p-b" type="button" data-p="ivolta">‹ Voltar</button><h3 style="margin:0">Subir planilha de vendas</h3></div>`, erro = msg ? `<div class="p-err" role="alert" style="margin-bottom:12px">${esc(msg)}</div>` : '';
+    if (!IM.fol) return topo + erro + `<div class="p-card p-imp"><h3>Escolha a planilha</h3><p class="p-m">Uma linha por pedido, em Excel (.xlsx) ou CSV. Você confere tudo antes de lançar.</p><label class="p-b pri p-add">Escolher planilha<input type="file" data-f="iarq" accept=".xlsx,.xlsm,.csv"></label><button class="p-b" type="button" data-p="modelo">Baixar planilha modelo</button><p class="p-m" style="margin-bottom:0">Pode usar a planilha que você já tem. Se as colunas tiverem outros nomes, você indica qual é qual na próxima tela.</p></div>`;
+    const R = confere(), falta = CAMPOS.filter(c => c[2] && (IM.map[c[0]] === '' || (IM.map[c[0]] === '=' && !IM.fixo[c[0]]))), tot = R.ok.reduce((s, o) => s + o.valor, 0); IM.r = R;
+    const semCli = c => c[0] === 'cliente' && IM.map.cnpj !== '', ft = falta.filter(c => !semCli(c));
+    const fx = c => c === 'rep' ? `<select class="p-i" data-fx="rep" aria-label="Representante de todas as linhas"><option value="">Escolha</option>${D.reps.map(x => `<option value="${esc(x.email)}"${IM.fixo.rep === x.email ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>` : c === 'marca' ? `<select class="p-i" data-fx="marca" aria-label="Marca de todas as linhas"><option value="">Escolha</option>${D.marcas.map(x => `<option${IM.fixo.marca === x.nome ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>` : `<input class="p-i" data-fx="${c}" value="${esc(IM.fixo[c] || '')}" placeholder="${{ colecao: 'Ex.: FW27', entrega: 'Ex.: 03/2027', data: 'Ex.: 15/11/2026' }[c]}" aria-label="Valor para todas as linhas">`;
+    const depara = (t, tit, l) => R.dep[t].size ? `<div class="p-card p-imp"><h3>${tit}</h3><p class="p-m">Diga quem é quem. Vale para todas as linhas.</p>${[...R.dep[t]].map(([k, x]) => `<div class="p-de"><span><b>${esc(x.v)}</b></span><select class="p-i" data-dep="${t}:${esc(k)}" aria-label="${esc(x.v)} é"${x.d ? '' : ' data-vazio="1"'}><option value="">Escolha</option>${l.map(([a, b]) => `<option value="${esc(a)}"${a === x.d ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></div>`).join('')}</div>` : '';
+    const soma = (k, l) => { const m = new Map(); l.forEach(o => { const g = m.get(o[k]) || { n: o[k], ped: 0, pec: 0, val: 0 }; g.ped++; g.pec += o.pecas; g.val += o.valor; m.set(o[k], g); }); return [...m.values()].sort((a, b) => b.val - a.val); };
+    return topo + erro + `<div class="p-card p-imp"><h3>1. Confira as colunas</h3><p class="p-m">${esc(IM.nome)}</p>${IM.fol.length > 1 ? `<label class="p-de"><span>Aba da planilha</span><select class="p-i" data-f="ifol">${IM.fol.map((f, i) => `<option value="${i}"${i === IM.k ? ' selected' : ''}>${esc(f.nome)}</option>`).join('')}</select></label>` : ''}
+      <div class="p-map">${CAMPOS.map(c => `<div class="p-de"><span>${c[1]}${c[2] ? ' <em>*</em>' : ''}</span><div><select class="p-i" data-map="${c[0]}" aria-label="Coluna de ${c[1]}"${ft.includes(c) ? ' data-vazio="1"' : ''}><option value="">${c[2] ? 'Escolha a coluna' : 'Não tem'}</option>${FIXO.includes(c[0]) ? `<option value="="${IM.map[c[0]] === '=' ? ' selected' : ''}>Igual para todas as linhas</option>` : ''}${IM.cab.map((h, i) => String(h).trim() ? `<option value="${i}"${IM.map[c[0]] === String(i) ? ' selected' : ''}>${esc(h)}</option>` : '').join('')}</select>${IM.map[c[0]] === '=' ? fx(c[0]) : ''}</div></div>`).join('')}</div></div>
+      ${ft.length ? `<div class="p-vz">Falta indicar: <b>${ft.map(c => c[1]).join(', ')}</b>.</div>` : depara('rep', '2. Representantes que não reconheci', D.reps.map(x => [x.email, x.nome])) + depara('marca', 'Marcas que não reconheci', D.marcas.map(x => [x.nome, x.nome])) + `<h3>Conferência</h3>
+      <div class="p-kpi"><div><b>${num(R.ok.length)}</b><small>pedidos prontos</small></div><div><b>${din0(tot)}</b><small>valor a lançar</small></div><div${R.ruim.length ? ' class="al"' : ''}><b>${num(R.ruim.length)}</b><small>linhas com problema</small></div><div><b>${num(R.ja.length)}</b><small>já estavam lançados</small></div></div>
+      ${R.rep ? `<label class="p-m" style="display:block;margin-bottom:12px"><input type="checkbox" data-f="isoma"${IM.soma ? ' checked' : ''}> Somar as linhas que têm o mesmo número de pedido (${num(R.rep)} linhas)</label>` : ''}
+      ${R.ok.length ? `<div class="p-pan p-dois"><div class="p-card"><h3>Por marca</h3>${barras(soma('marca', R.ok))}</div><div class="p-card"><h3>Por representante</h3>${barras(soma('rep', R.ok))}</div></div>` : ''}
+      ${R.semCad.size ? `<div class="p-card p-imp"><h3>Clientes sem cadastro na Central (${R.semCad.size})</h3><p class="p-m" style="margin-bottom:0">As vendas entram com o nome que está na planilha: ${esc([...R.semCad].slice(0, 12).join(', '))}${R.semCad.size > 12 ? ' e mais ' + (R.semCad.size - 12) : ''}.</p></div>` : ''}
+      ${R.ruim.length ? `<div class="p-card p-imp"><h3>Linhas com problema (não serão lançadas)</h3>${R.ruim.slice(0, 50).map(x => `<div class="p-bar"><b>Linha ${x.n}</b>${x.c ? ' · ' + esc(x.c) : ''}<div class="p-m">${esc(x.er.join('; '))}</div></div>`).join('')}${R.ruim.length > 50 ? `<p class="p-m">E mais ${R.ruim.length - 50}.</p>` : ''}</div>` : ''}`}
+      <div class="p-top"><button class="p-b pri" type="button" data-p="ilanca"${ocupado || ft.length || !R.ok.length ? ' disabled' : ''}>${ocupado ? 'Lançando ' + num(IM.feito || 0) + ' de ' + num(IM.total) + '…' : 'Lançar ' + num(R.ok.length) + (R.ok.length === 1 ? ' pedido' : ' pedidos')}</button><button class="p-b" type="button" data-p="itroca"${ocupado ? ' disabled' : ''}>Trocar planilha</button></div>`;
+  }
+  async function lanca() {
+    if (ocupado) return; const l = IM.r.ok, eu = T; ocupado = true; msg = ''; IM.total = l.length; IM.feito = 0; let ok = 0; const er = []; desenha();
+    try {
+      for (let i = 0; i < l.length; i += 100) {
+        const r = await O.api('salvarImportacao', T, l.slice(i, i + 100).map(o => ({ chave: o.chave, data: o.data, repEmail: o.repEmail, cliente: o.cliente, cnpj: o.cnpj, marca: o.marca, colecao: o.colecao, numero: o.numero, pecas: o.pecas, valor: o.valor, entregas: o.entregas, obs: o.obs })));
+        if (eu !== T) return; r.pedidos.forEach(guarda); ok += r.pedidos.length; r.erros.forEach(e => er.push(e)); IM.feito = Math.min(l.length, i + 100);
+        const b = B.querySelector('[data-p=ilanca]'); if (b) b.textContent = 'Lançando ' + num(IM.feito) + ' de ' + num(l.length) + '…';
+      }
+      if (er.length) msg = ok + ' pedidos lançados. ' + er.length + ' não entraram: ' + er.slice(0, 5).map(e => e.msg).join(' '); else { IM = null; aba = 'ped'; }
+      O.toast(num(ok) + (ok === 1 ? ' pedido lançado' : ' pedidos lançados'));
+    } catch (e) { msg = 'Parou no meio: ' + num(ok) + ' já entraram. ' + e.message + ' Toque em Lançar para continuar, sem repetir os que entraram.'; }
+    finally { ocupado = false; if (eu === T) { desenha(); window.scrollTo(0, 0); } }
+  }
+  function modelo() {
+    const cols = [['Data do pedido', 'x', 14], ['Nº do pedido', 't', 12], ['Representante', 't', 24], ['Cliente', 't', 28], ['CNPJ', 't', 20], ['Marca', 't', 16], ['Coleção', 't', 16], ['Quantidade de peças', 'n', 18], ['Valor total', 'd', 16], ['Mês de entrega', 't', 24], ['Observação', 't', 28]];
+    return entrega({ t: [{ nome: 'Pedidos', cols, lin: [] }, { nome: 'Exemplo', cols, lin: [['2026-11-15', '12345', 'Nome do representante', 'Nome da loja', '00.000.000/0000-00', 'Kipling', 'SS27', 120, 42600, '03/2027', ''], ['2026-11-20', '12346', 'Nome do representante', 'Outra loja', '00.000.000/0000-00', 'New Balance', "S1'27", 80, 21500, '03/2027 50%, 04/2027 50%', 'Entrega dividida']] }] }, 'xlsx', 'modelo-vendas.xlsx');
   }
 
   /* ---------- anexos: cópia do pedido ---------- */
@@ -526,6 +713,10 @@ const PedidosTela = (function () {
     const a = b.dataset.p, v = b.dataset.v;
     if (a === 'recarrega') { D = null; F = null; return carregar(); }
     if (a === 'aba') { aba = v; MA = ''; return desenha(); }
+    if (a === 'imp' || a === 'itroca') { IM = { nome: '' }; msg = ''; desenha(); return window.scrollTo(0, 0); }
+    if (a === 'ivolta') { if (ocupado) return; IM = null; msg = ''; return desenha(); }
+    if (a === 'ilanca') return lanca();
+    if (a === 'modelo') return modelo();
     if (a === 'mnova') { aba = 'met'; return abreMeta(null); }
     if (a === 'mbase') { abreMeta(null); MF.marca = rl.marca; MF.base = cn(rl.marca) + '|' + cn(rl.col); aba = 'met'; return aplicaBase(); }
     if (a === 'aplica') return aplicaBase();
@@ -566,6 +757,12 @@ const PedidosTela = (function () {
   function muda(ev) {
     ev.stopPropagation();
     const t = ev.target.dataset;
+    if (t.f === 'iarq') return abreArq(ev.target.files[0]);
+    if (IM && (t.map || t.fx || t.dep || t.f === 'ifol' || t.f === 'isoma')) {
+      if (ocupado) return; const v = ev.target.value;
+      if (t.map) IM.map[t.map] = v; else if (t.fx) IM.fixo[t.fx] = v; else if (t.dep) { if (v) IM.dep[t.dep] = v; else delete IM.dep[t.dep]; } else if (t.f === 'ifol') usaFolha(Number(v)); else IM.soma = ev.target.checked;
+      const y = window.scrollY; desenha(); return window.scrollTo(0, y);
+    }
     if (t.f === 'arq') return anexa(ev.target.files);
     if (t.f === 'can') { fil.can = ev.target.checked; return refaz(); }
     if (t.f === 'rmarca') { rl.marca = ev.target.value; rl.col = ''; return desenha(); }
