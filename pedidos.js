@@ -17,7 +17,8 @@ window.PedidosTela = (function () {
 .ped .p-kpi b{display:block;font:800 24px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
 .ped .p-kpi small,.ped .p-m{color:#6b6b6b;font-size:12.5px}
 .ped .p-fil{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.ped .p-fil .p-bus{grid-column:1/-1}
+.ped .p-fil .p-bus{grid-column:1/-1}.ped .p-i{text-overflow:ellipsis}.ped .p-fil select.p-i{padding:0 6px 0 10px}
+.ped .p-frel>:nth-child(2),.ped .p-fdash>:nth-child(2){order:1;grid-column:1/-1}.ped .p-fdash>:first-child:nth-last-child(2){grid-column:1/-1}
 .ped .p-i{width:100%;border:1px solid #cfcfcf;border-radius:9px;padding:10px 11px;background:#fff;color:#141414;font-size:16px;min-width:0;height:44px}
 .ped .p-i:focus{outline:2px solid #ad0005;outline-offset:0}
 .ped .p-pan{display:grid;gap:12px;margin-bottom:14px}
@@ -59,7 +60,6 @@ window.PedidosTela = (function () {
 .ped .p-rt th{text-align:right;font-size:12px;color:#555;padding:6px 10px;border-bottom:1px solid #d5d1ca;white-space:nowrap}.ped .p-rt td{padding:8px 10px;border-bottom:1px solid #efece6;text-align:right;white-space:nowrap}
 .ped .p-rt th.t,.ped .p-rt td.t{text-align:left}.ped .p-rt th:first-child,.ped .p-rt td:first-child{padding-left:0}
 .ped .p-base{background:#f6f5f3;border-radius:10px;padding:12px}.ped .p-cre{display:flex;align-items:center;gap:8px}.ped .p-form .p-cre span{margin:0;white-space:nowrap}
-.ped .p-nav{overflow-x:auto}.ped .p-nav button{white-space:nowrap}
 .ped .p-ml.p-mlh{display:none;font-size:12.5px;font-weight:700;color:#444;border-top:0;padding-bottom:4px}
 .ped [data-vazio]{border-color:#e0a34a;background:#fffaf2}.ped .p-mc>.p-l:first-child{display:grid;grid-template-columns:1fr 1fr}.ped .p-mc .p-tag{justify-self:start}
 .ped .p-imp{margin-bottom:12px}.ped .p-imp>p{margin:0 0 12px}.ped .p-imp>.p-b{margin:0 8px 12px 0}.ped .p-add{position:relative;display:inline-block}
@@ -82,8 +82,8 @@ window.PedidosTela = (function () {
 .ped .p-pe{display:flex;gap:8px;align-items:center;padding:10px 5vw calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e3e1dc}.ped .p-pe span{flex:1;text-align:center}.ped .p-pe .p-b{min-width:48px}
 .ped .p-up{color:#1f7a3a}.ped .p-dn{color:#9a4a00}
 .ped .p-t i.ok{background:#1f7a3a}
-.ped .p-nav{display:flex;gap:4px;border-bottom:1px solid #e3e1dc;margin-bottom:14px}
-.ped .p-nav button{border:0;background:none;padding:10px 12px;font-weight:700;color:#6b6b6b;border-bottom:3px solid transparent;cursor:pointer;font-size:15px}
+.ped .p-nav{display:flex;overflow-x:auto;border-bottom:1px solid #e3e1dc;margin-bottom:14px}
+.ped .p-nav button{flex:1 0 auto;white-space:nowrap;border:0;background:none;padding:10px 6px;font-weight:700;color:#6b6b6b;border-bottom:3px solid transparent;cursor:pointer;font-size:15px}
 .ped .p-nav button.on{color:#141414;border-color:#ad0005}
 .ped .p-met{text-align:left;cursor:pointer;color:inherit;font:inherit;width:100%}.ped .p-met h3{font:800 26px/1.1 "Barlow Condensed",sans-serif}
 .ped .p-sit{flex-wrap:wrap}.ped .p-sit button{flex:1 1 44%;max-width:none;padding:9px 8px;font-size:13px}
@@ -94,7 +94,9 @@ window.PedidosTela = (function () {
 .ped .p-ml{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-top:1px solid #efece6;align-items:center}
 .ped .p-ml label{grid-column:1/-1;display:flex;gap:9px;align-items:center}.ped .p-ml label>span{margin:0;font-size:14px;font-weight:400;color:#141414}
 .ped .p-ml input[type=checkbox]{width:18px;height:18px;accent-color:#ad0005;flex:none}.ped .p-ml.off{opacity:.55}
+@container (max-width:335px){.ped .p-nav button{font-size:13.5px;padding:10px 4px}.ped .p-fil select.p-i{font-size:14px}}
 @container (min-width:640px){
+.ped .p-nav{gap:4px}.ped .p-nav button{flex:none;padding:10px 12px}.ped .p-frel>:nth-child(n),.ped .p-fdash>:nth-child(n){order:0;grid-column:auto}.ped .p-fil.p-frel,.ped .p-fil.p-fdash{grid-template-columns:repeat(3,1fr)}
 .ped .p-ml{grid-template-columns:1.6fr 1.2fr .9fr}.ped .p-ml label{grid-column:auto}.ped .p-ml.p-mlh{display:grid}.ped .p-mc>.p-l:first-child{grid-template-columns:1.4fr 1fr 110px}.ped .p-mc .p-tag{justify-self:end}.ped .p-lote{grid-template-columns:1fr 1fr}.ped .p-base .p-lote{grid-template-columns:1.4fr 1fr auto}.ped .p-sit button{flex:0 1 auto;font-size:14px;padding:9px 14px}
 .ped .p-kpi{grid-template-columns:repeat(4,1fr)}.ped .p-form{grid-template-columns:1fr 1fr}.ped .p-form .p-w{grid-column:1/-1}
 .ped .p-fil{grid-template-columns:repeat(4,1fr)}}
@@ -157,7 +159,7 @@ window.PedidosTela = (function () {
     if (IM) { B.innerHTML = telaImp(); return; }
     if (MF) { B.innerHTML = formMeta(); return somaMeta(); }
     if (!aba) aba = D.pode.resumo ? 'dash' : 'ped';
-    B.innerHTML = `<div class="p-nav">${D.pode.resumo ? `<button type="button" data-p="aba" data-v="dash" class="${aba === 'dash' ? 'on' : ''}">Dashboard</button>` : ''}<button type="button" data-p="aba" data-v="ped" class="${aba === 'ped' ? 'on' : ''}">Pedidos</button><button type="button" data-p="aba" data-v="met" class="${aba === 'met' ? 'on' : ''}">Metas das coleções</button>${D.pode.resumo ? `<button type="button" data-p="aba" data-v="rel" class="${aba === 'rel' ? 'on' : ''}">Relatórios</button>` : ''}</div>` + (aba === 'dash' ? dash() : aba === 'rel' ? relTela() : aba === 'met' ? (MA ? metaDet() : metaLista()) : painel());
+    B.innerHTML = `<div class="p-nav">${D.pode.resumo ? `<button type="button" data-p="aba" data-v="dash" class="${aba === 'dash' ? 'on' : ''}">Dashboard</button>` : ''}<button type="button" data-p="aba" data-v="ped" class="${aba === 'ped' ? 'on' : ''}">Pedidos</button><button type="button" data-p="aba" data-v="met" class="${aba === 'met' ? 'on' : ''}">Metas</button>${D.pode.resumo ? `<button type="button" data-p="aba" data-v="rel" class="${aba === 'rel' ? 'on' : ''}">Relatórios</button>` : ''}</div>` + (aba === 'dash' ? dash() : aba === 'rel' ? relTela() : aba === 'met' ? (MA ? metaDet() : metaLista()) : painel());
   }
 
   /* ---------- acompanhar ---------- */
@@ -195,7 +197,7 @@ window.PedidosTela = (function () {
     return `<div class="p-top">${D.pode.lanca ? '<button class="p-b pri" type="button" data-p="novo">+ Lançar pedido</button>' : ''}${D.pode.metas ? '<button class="p-b pri" type="button" data-p="mnova">+ Lançar meta da coleção</button>' : ''}${D.pode.lanca ? '<button class="p-b" type="button" data-p="imp">Subir planilha</button>' : ''}<button class="p-b" type="button" data-p="recarrega">Atualizar</button>${D.planilha ? `<a class="p-b" href="${esc(D.planilha)}" target="_blank" rel="noopener">Abrir planilha ↗</a>` : ''}</div>
       <div class="p-fil"><input class="p-i p-bus" data-f="q" placeholder="Buscar cliente, CNPJ ou nº do pedido" aria-label="Buscar" value="${esc(fil.q)}">
       ${sel('per', fil.per, 'Todo o período', [['mes', 'Este mês'], ['ant', 'Mês passado']].concat(anos.map(a => [a, 'Ano de ' + a])))}
-      ${D.pode.todos ? sel('rep', fil.rep, 'Todos os representantes', reps) : ''}${sel('marca', fil.marca, 'Todas as marcas', unicos(p => p.marca).map(m => [m, m]))}${sel('col', fil.col, 'Todas as coleções', cols.map(m => [m, m]))}</div>
+      ${D.pode.todos ? sel('rep', fil.rep, 'Representantes', reps) : ''}${sel('marca', fil.marca, 'Todas as marcas', unicos(p => p.marca).map(m => [m, m]))}${sel('col', fil.col, 'Todas as coleções', cols.map(m => [m, m]))}</div>
       <div data-r="1">${resultado()}</div>`;
   }
   function resultado() {
@@ -335,7 +337,7 @@ window.PedidosTela = (function () {
   const PERS = { 7: 'Semanal (últimos 7 dias)', 15: 'Quinzenal (últimos 15 dias)', 30: 'Mensal (últimos 30 dias)', ant: 'Mês passado fechado' };
   function dash() {
     const X = conta(), { vs, todos, mc, cols, reps, ms, meta, val, venda, vt, cli, aten } = X, ord = (a, b) => a.localeCompare(b, 'pt-BR'), soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
-    let h = `<div class="p-fil p-fdash">${sel('dmarca', ds.marca, 'Todas as marcas', [...mc.values()].sort(ord).map(m => [m, m]))}<select class="p-i" data-f="dcol" aria-label="Coleção"${ds.marca ? '' : ' disabled'}><option value="">${ds.marca ? 'Todas as coleções' : 'Escolha a marca para ver a coleção'}</option>${(ds.marca ? cols(ds.marca) : []).map(c => `<option${c === ds.col ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${todos ? sel('drep', ds.rep, 'Todos os representantes', [...reps].sort((a, b) => ord(a[1], b[1]))) : ''}</div>`;
+    let h = `<div class="p-fil p-fdash">${sel('dmarca', ds.marca, 'Todas as marcas', [...mc.values()].sort(ord).map(m => [m, m]))}<select class="p-i" data-f="dcol" aria-label="Coleção"${ds.marca ? '' : ' disabled'}><option value="">${ds.marca ? 'Todas as coleções' : 'Coleção: escolha a marca'}</option>${(ds.marca ? cols(ds.marca) : []).map(c => `<option${c === ds.col ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${todos ? sel('drep', ds.rep, 'Representantes', [...reps].sort((a, b) => ord(a[1], b[1]))) : ''}</div>`;
     if (!vs.length && !D.metas.length) return h + '<div class="p-vz">O dashboard aparece aqui quando os primeiros pedidos ou metas forem lançados.</div>';
     h += `<div class="p-top p-reu"><label class="p-m">Reunião <select class="p-i" data-f="dper" aria-label="Período da reunião">${Object.keys(PERS).map(k => `<option value="${k}"${ds.per === k ? ' selected' : ''}>${PERS[k]}</option>`).join('')}</select></label><button class="p-b pri" type="button" data-p="apres">Apresentar</button><button class="p-b" type="button" data-p="aprespdf">Baixar em PDF</button></div>`;
     h += `<div class="p-kpi"><div><b>${meta ? din0(meta) : 'Sem meta'}</b><small>meta</small></div><div><b>${din0(meta ? val : vt)}</b><small>${meta ? `realizado (${pc(val, meta)}% da meta)` : 'venda total'}</small></div><div><b>${meta ? din0(Math.abs(meta - val)) : '–'}</b><small>${val >= meta && meta ? 'acima da meta' : 'falta para a meta'}</small></div><div><b>${meta ? aten + ' de ' + cli.length : num(new Set(venda.map(p => p.cnpj || cn(p.cliente))).size)}</b><small>clientes atendidos</small></div></div>`;
