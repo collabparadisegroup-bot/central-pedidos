@@ -65,6 +65,20 @@ window.PedidosTela = (function () {
 .ped .p-imp{margin-bottom:12px}.ped .p-imp>p{margin:0 0 12px}.ped .p-imp>.p-b{margin:0 8px 12px 0}.ped .p-add{position:relative;display:inline-block}
 .ped .p-de{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:center;padding:7px 0}.ped .p-de em{color:#ad0005;font-style:normal}.ped .p-de>span{overflow-wrap:anywhere}.ped .p-de .p-i+.p-i{margin-top:6px}
 .ped .p-kpi .al{border-color:#e0a34a;background:#fffaf2}
+.ped .p-dash,.ped .p-co{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.ped .p-co{display:contents}.ped .p-dash h3{margin:0}.ped .p-dash .p-card>.p-m{margin:2px 0 8px}
+.ped .p-bul{position:relative;display:block;height:12px;border-radius:4px;background:#eceae5;margin:6px 0 4px}.ped .p-bul i{display:block;height:100%;background:#ad0005;border-radius:4px}.ped .p-bul i.ok{background:#1f7a3a}
+.ped .p-bul u{position:absolute;top:-3px;bottom:-3px;width:3px;background:#141414;border-radius:2px;margin-left:-3px}
+.ped .p-tg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ped .p-tg .p-b{padding:7px 11px;font-size:13px}.ped .p-tg .p-b.on{background:#141414;border-color:#141414;color:#fff}
+.ped .p-leg{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.ped .p-leg i{display:inline-block;width:14px;height:10px;border-radius:3px;background:#ad0005;margin-right:5px}.ped .p-leg i.ok{background:#1f7a3a}.ped .p-leg i.m{width:3px;height:14px;background:#141414;vertical-align:-2px}
+.ped .p-mx{width:100%;border-collapse:separate;border-spacing:2px;font-size:13.5px}.ped .p-mx th{font-size:12px;color:#444;padding:6px 10px;text-align:center;white-space:nowrap}.ped .p-mx td{padding:9px 10px;text-align:center;border-radius:5px;white-space:nowrap}.ped .p-mx .t{text-align:left;font-weight:700;position:sticky;left:0;background:#fff}.ped .p-mx td small{display:block;color:inherit;font-size:11.5px}
+.ped .p-reu label{display:flex;align-items:center;gap:8px}
+.ped.p-apr{position:fixed;inset:0;z-index:90;background:#fff;color:#141414;display:flex;flex-direction:column;outline:0;font-size:clamp(14px,1.45vw,26px)}
+.ped .p-sld{flex:1;overflow:auto;padding:4vmin 5vw 2vmin;border-top:10px solid #ad0005}.ped .p-sld h2{font:800 2.5em/1.05 "Barlow Condensed",sans-serif;margin:0 0 .15em}.ped .p-sld>.p-m{margin:0 0 1.2em;font-size:1em}.ped .p-sld .p-m,.ped .p-sld small{font-size:.85em}
+.ped .p-sld.capa{background:#ad0005;color:#fff;display:grid;align-content:center;border:0}.ped .p-capa h2{font-size:4em;margin:.1em 0 .3em}.ped .p-capa p{margin:.2em 0;font-size:1.3em}.ped .p-capa small{font-size:1.2em;font-weight:700}
+.ped .p-sld .p-kpi{gap:1em;margin-bottom:1.6em}.ped .p-sld .p-kpi div{background:#f6f5f3;border:0;padding:.9em 1.1em}.ped .p-sld .p-kpi b{font-size:2.1em}
+.ped .p-sb{display:grid;gap:1.1em}.ped .p-sb .p-bul{height:1em}.ped .p-sld .p-bul i.cz{background:#8a8780}.ped .p-sld .p-mx{font-size:1em}.ped .p-sld .p-mx th{font-size:.9em}
+.ped .p-pe{display:flex;gap:8px;align-items:center;padding:10px 5vw calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e3e1dc}.ped .p-pe span{flex:1;text-align:center}.ped .p-pe .p-b{min-width:48px}
+.ped .p-up{color:#1f7a3a}.ped .p-dn{color:#9a4a00}
 .ped .p-t i.ok{background:#1f7a3a}
 .ped .p-nav{display:flex;gap:4px;border-bottom:1px solid #e3e1dc;margin-bottom:14px}
 .ped .p-nav button{border:0;background:none;padding:10px 12px;font-weight:700;color:#6b6b6b;border-bottom:3px solid transparent;cursor:pointer;font-size:15px}
@@ -83,6 +97,8 @@ window.PedidosTela = (function () {
 .ped .p-kpi{grid-template-columns:repeat(4,1fr)}.ped .p-form{grid-template-columns:1fr 1fr}.ped .p-form .p-w{grid-column:1/-1}
 .ped .p-fil{grid-template-columns:repeat(4,1fr)}}
 @container (min-width:900px){
+.ped .p-sb.dois{grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--n),auto);grid-auto-flow:column;column-gap:3em}
+.ped .p-dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.ped .p-co{display:grid}.ped .p-co>*{order:0!important}.ped .p-dash>.p-w{grid-column:1/-1}.ped .p-fil.p-fdash{grid-template-columns:repeat(3,1fr)}
 .ped .p-map{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}.ped .p-pan.p-dois{grid-template-columns:1fr 1fr}
 .ped .p-fil.p-frel{grid-template-columns:repeat(3,1fr)}
 .ped .p-i{font-size:14px;height:42px}.ped .p-kpi b{font-size:30px}
@@ -115,12 +131,13 @@ window.PedidosTela = (function () {
   let B = null, O = null, T = '', D = null, F = null, msg = '', conf = false, ocupado = false, lim = 60;
   let IM = null, lido = 0;
   let rl = { marca: '', col: '', per: '' };
-  let aba = 'ped', MA = '', MF = null, mq = '', mf = { q: '', rep: '', sit: '' };
+  let ds = { marca: '', col: '', rep: '', base: '', cl: 'falta', cr: 'mais', tc: false, tr: false, per: '7' };
+  let aba = '', MA = '', MF = null, mq = '', mf = { q: '', rep: '', sit: '' };
   let fil = { q: '', per: '', rep: '', marca: '', col: '', can: false };
 
   function abrir(box, opts) {
     if (!document.getElementById('pedCss')) { const s = document.createElement('style'); s.id = 'pedCss'; s.textContent = CSS; document.head.appendChild(s); }
-    if (T !== opts.token) { D = null; F = null; MF = null; IM = null; MA = ''; aba = 'ped'; rl = { marca: '', col: '', per: '' }; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
+    if (T !== opts.token) { D = null; F = null; MF = null; IM = null; MA = ''; aba = ''; ds = { marca: '', col: '', rep: '', base: '', cl: 'falta', cr: 'mais', tc: false, tr: false, per: '7' }; rl = { marca: '', col: '', per: '' }; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
     B = document.createElement('div'); B.className = 'ped'; O = opts;
     box.innerHTML = ''; box.appendChild(B);
     B.addEventListener('click', clique); B.addEventListener('input', digita); B.addEventListener('change', muda);
@@ -136,7 +153,8 @@ window.PedidosTela = (function () {
     if (F) { B.innerHTML = form(); return media(); }
     if (IM) { B.innerHTML = telaImp(); return; }
     if (MF) { B.innerHTML = formMeta(); return somaMeta(); }
-    B.innerHTML = `<div class="p-nav"><button type="button" data-p="aba" data-v="ped" class="${aba === 'ped' ? 'on' : ''}">Pedidos</button><button type="button" data-p="aba" data-v="met" class="${aba === 'met' ? 'on' : ''}">Metas das coleções</button>${D.pode.resumo ? `<button type="button" data-p="aba" data-v="rel" class="${aba === 'rel' ? 'on' : ''}">Relatórios</button>` : ''}</div>` + (aba === 'rel' ? relTela() : aba === 'met' ? (MA ? metaDet() : metaLista()) : painel());
+    if (!aba) aba = D.pode.resumo ? 'dash' : 'ped';
+    B.innerHTML = `<div class="p-nav">${D.pode.resumo ? `<button type="button" data-p="aba" data-v="dash" class="${aba === 'dash' ? 'on' : ''}">Dashboard</button>` : ''}<button type="button" data-p="aba" data-v="ped" class="${aba === 'ped' ? 'on' : ''}">Pedidos</button><button type="button" data-p="aba" data-v="met" class="${aba === 'met' ? 'on' : ''}">Metas das coleções</button>${D.pode.resumo ? `<button type="button" data-p="aba" data-v="rel" class="${aba === 'rel' ? 'on' : ''}">Relatórios</button>` : ''}</div>` + (aba === 'dash' ? dash() : aba === 'rel' ? relTela() : aba === 'met' ? (MA ? metaDet() : metaLista()) : painel());
   }
 
   /* ---------- acompanhar ---------- */
@@ -279,6 +297,129 @@ window.PedidosTela = (function () {
     } catch (e) { msg = e.message; } finally { ocupado = false; if (eu === T) desenha(); }
   }
 
+  /* ---------- dashboard ----------
+     Meta x realizado conta a venda para o responsável do cliente. Participação conta quem fez a venda. */
+  function anterior(marca, col, lista) {   /* FW27 -> FW26, S1'27 -> S1'26, Inverno 2027 -> Inverno 2026 */
+    const m = /^(.*?)(20\d{2}|\d{2})(\D*)$/.exec(col); if (!m) return '';
+    const a = String(Number(m[2]) - 1).padStart(m[2].length, '0'), c = lista.find(x => cn(x) === cn(m[1] + a + m[3])); return c || '';
+  }
+  const bul = (n, v, m, extra, at) => {
+    const mx = Math.max(v, m, 1), dentro = `<span class="p-l"><span class="p-n"><strong>${esc(n)}</strong></span><b>${m > 0 ? pc(v, m) + '%' : 'sem meta'}</b></span><span class="p-bul"><i class="${m > 0 && v >= m ? 'ok' : ''}" style="width:${(v / mx * 100).toFixed(1)}%"></i>${m > 0 ? `<u style="left:${(m / mx * 100).toFixed(1)}%"></u>` : ''}</span><span class="p-m">${din0(v)}${m > 0 ? ` de ${din0(m)} · ${v >= m ? 'passou ' + din0(v - m) : 'falta ' + din0(m - v)}` : ''}${extra ? ' · ' + extra : ''}</span>`;
+    const t = esc(n + ': ' + din0(v) + (m > 0 ? ' de ' + din0(m) : ''));
+    return at ? `<button type="button" class="p-bar" title="${t}" ${at}>${dentro}</button>` : `<div class="p-bar" title="${t}">${dentro}</div>`;
+  };
+  const tog = (k, l) => `<div class="p-tg">${l.map(([v, t]) => `<button type="button" class="p-b${ds[k] === v ? ' on' : ''}" aria-pressed="${ds[k] === v}" data-p="dset" data-t="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const maisB = (k, n) => n > 8 ? `<button class="p-b lig" type="button" data-p="dset" data-t="${k}" data-v="${ds[k] ? '' : '1'}">${ds[k] ? 'Mostrar menos' : 'Mostrar todos (' + n + ')'}</button>` : '';
+  function conta() {
+    const vs = D.pedidos.filter(p => !p.cancelado), todos = D.pode.todos, ord = (a, b) => a.localeCompare(b, 'pt-BR');
+    const mc = new Map(); vs.concat(D.metas).forEach(x => { if (!mc.has(cn(x.marca))) mc.set(cn(x.marca), x.marca); });
+    const cols = m => { const o = new Map(); vs.concat(D.metas).forEach(x => { if (cn(x.marca) === cn(m) && !o.has(cn(x.colecao))) o.set(cn(x.colecao), x.colecao); }); return [...o.values()].sort(ord); };
+    const reps = new Map(); vs.forEach(p => reps.set(p.repEmail, p.rep)); D.metas.forEach(m => m.clientes.forEach(c => { if (!reps.has(c.rep)) reps.set(c.rep, nomeRep(c.rep)); }));
+    const noFil = x => (!ds.marca || cn(x.marca) === cn(ds.marca)) && (!ds.col || cn(x.colecao) === cn(ds.col));
+    /* cada meta do filtro, já cruzada com as vendas */
+    const ms = D.metas.filter(noFil).map(m => { const c = calcula(m), cl = c.cli.filter(x => !ds.rep || x.rep === ds.rep); return { m, cl, reps: c.reps.filter(x => !ds.rep || x.k === ds.rep), meta: ds.rep ? cl.reduce((s, x) => s + x.meta, 0) : m.meta, val: ds.rep ? cl.reduce((s, x) => s + x.val, 0) : c.val }; }).filter(x => !ds.rep || x.cl.length);
+    const soma = (l, k) => l.reduce((s, x) => s + x[k], 0), meta = soma(ms, 'meta'), val = soma(ms, 'val'), venda = vs.filter(p => noFil(p) && (!ds.rep || p.repEmail === ds.rep)), vt = soma(venda, 'valor');
+    const junta = (l, k, n) => { const o = new Map(); l.forEach(x => { const g = o.get(k(x)) || { k: k(x), n: n(x), meta: 0, val: 0, at: 0, q: 0, cid: x.cidade }; g.meta += x.meta; g.val += x.val; g.at += x.at || 0; g.q += x.q || 0; o.set(k(x), g); }); return [...o.values()]; };
+    const cli = junta([].concat(...ms.map(x => x.cl.map(c => Object.assign({}, c, { at: c.ped ? 1 : 0, q: 1 })))), c => c.cnpj || cn(c.nome), c => c.nome), aten = cli.filter(c => c.at).length;
+    const clientes = q => cli.filter(c => q === 'bateu' ? c.meta > 0 && c.val >= c.meta : q === 'falta' ? c.val < c.meta : c.val > 0).sort((a, b) => q === 'falta' ? (b.meta - b.val) - (a.meta - a.val) : b.val - a.val);
+    return { vs, todos, mc, cols, reps, noFil, ms, meta, val, venda, vt, cli, aten, clientes,
+      marcas: junta(ms.map(x => ({ k: cn(x.m.marca), n: x.m.marca, meta: x.meta, val: x.val })), x => x.k, x => x.n).sort((a, b) => b.meta - a.meta),
+      colecoes: ms.map(x => ({ n: x.m.marca + ' · ' + x.m.colecao, val: x.val, meta: x.meta, at: x.cl.filter(c => c.ped).length, q: x.cl.length })).sort((a, b) => b.meta - a.meta),
+      mreps: junta([].concat(...ms.map(x => x.reps.map(g => ({ k: g.k, n: g.n, meta: g.meta, val: g.val })))), x => x.k, x => x.n).sort((a, b) => b.val / (b.meta || 1) - a.val / (a.meta || 1)),
+      cresce: cresce(vs, cols, [...mc.values()]), fatia: todos ? fatia(vs, cols, [...mc.values()].sort(ord), reps) : null };
+  }
+  const PERS = { 7: 'Semanal (últimos 7 dias)', 15: 'Quinzenal (últimos 15 dias)', 30: 'Mensal (últimos 30 dias)', ant: 'Mês passado fechado' };
+  function dash() {
+    const X = conta(), { vs, todos, mc, cols, reps, ms, meta, val, venda, vt, cli, aten } = X, ord = (a, b) => a.localeCompare(b, 'pt-BR'), soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
+    let h = `<div class="p-fil p-fdash">${sel('dmarca', ds.marca, 'Todas as marcas', [...mc.values()].sort(ord).map(m => [m, m]))}<select class="p-i" data-f="dcol" aria-label="Coleção"${ds.marca ? '' : ' disabled'}><option value="">${ds.marca ? 'Todas as coleções' : 'Escolha a marca para ver a coleção'}</option>${(ds.marca ? cols(ds.marca) : []).map(c => `<option${c === ds.col ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${todos ? sel('drep', ds.rep, 'Todos os representantes', [...reps].sort((a, b) => ord(a[1], b[1]))) : ''}</div>`;
+    if (!vs.length && !D.metas.length) return h + '<div class="p-vz">O dashboard aparece aqui quando os primeiros pedidos ou metas forem lançados.</div>';
+    h += `<div class="p-top p-reu"><label class="p-m">Reunião <select class="p-i" data-f="dper" aria-label="Período da reunião">${Object.keys(PERS).map(k => `<option value="${k}"${ds.per === k ? ' selected' : ''}>${PERS[k]}</option>`).join('')}</select></label><button class="p-b pri" type="button" data-p="apres">Apresentar</button><button class="p-b" type="button" data-p="aprespdf">Baixar em PDF</button></div>`;
+    h += `<div class="p-kpi"><div><b>${meta ? din0(meta) : 'Sem meta'}</b><small>meta</small></div><div><b>${din0(meta ? val : vt)}</b><small>${meta ? `realizado (${pc(val, meta)}% da meta)` : 'venda total'}</small></div><div><b>${meta ? din0(Math.abs(meta - val)) : '–'}</b><small>${val >= meta && meta ? 'acima da meta' : 'falta para a meta'}</small></div><div><b>${meta ? aten + ' de ' + cli.length : num(new Set(venda.map(p => p.cnpj || cn(p.cliente))).size)}</b><small>clientes atendidos</small></div></div>`;
+    /* venda de coleção sem meta não entra no % para não inflar o resultado */
+    const semM = venda.filter(p => !D.metas.some(m => cn(m.marca) === cn(p.marca) && cn(m.colecao) === cn(p.colecao))), vs0 = soma(semM, 'valor');
+    if (meta && vs0) h += `<p class="p-m" style="margin:0 0 12px">Mais ${din0(vs0)} vendidos em coleções sem meta lançada, que não entram nesse percentual.</p>`;
+    h += '<div class="p-dash">';
+    const leg = '<div class="p-m p-leg"><span><i></i>realizado</span><span><i class="ok"></i>bateu a meta</span><span><i class="m"></i>meta</span></div>', cart = (t, x, w, o) => `<section class="p-card${w ? ' p-w' : ''}"${o ? ` style="order:${o}"` : ''}><h3>${t}</h3>${x}</section>`;
+    let e = '', d = '';
+    if (!ms.length) h += cart('Meta x realizado', '<p class="p-m">Nenhuma meta lançada nesse filtro.</p>', 1);
+    else {
+      if (!ds.marca) e += cart('Meta x realizado por marca', leg + X.marcas.map(g => bul(g.n, g.val, g.meta, '', `data-p="dset" data-t="marca" data-v="${esc(g.n)}"`)).join(''), 0, 1);
+      d += cart('Meta x realizado por coleção', leg + X.colecoes.map(x => bul(x.n, x.val, x.meta, x.at + ' de ' + x.q + ' clientes')).join(''), 0, 2);
+      if (todos) e += cart('Meta por representante', '<p class="p-m">Venda dos clientes pelos quais cada um é responsável.</p>' + X.mreps.map(g => bul(g.n, g.val, g.meta, '', `data-p="dset" data-t="rep" data-v="${ds.rep === g.k ? '' : esc(g.k)}"`)).join(''), 0, 3);
+      const lc = X.clientes(ds.cl);
+      d += cart('Cliente: meta x realizado', tog('cl', [['falta', 'Falta mais'], ['vendeu', 'Comprou mais'], ['bateu', 'Bateu a meta']]) + (lc.slice(0, ds.tc ? 999 : 8).map(c => bul(c.n, c.val, c.meta, '')).join('') || '<p class="p-m">Nenhum cliente aqui.</p>') + maisB('tc', lc.length), 0, 4);
+    }
+    const g = X.cresce, lg = g.lista(ds.cr);
+    e += cart('Clientes que mais cresceram', (ds.col && g.op.length ? `<label class="p-m">Comparar com <select class="p-i" data-f="dbase" aria-label="Comparar com a coleção"><option value="">Escolha a coleção</option>${g.op.map(c => `<option${c === g.b ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : '')
+      + (g.pares.length ? `<p class="p-m">${esc(g.txt)}</p>` + tog('cr', [['mais', 'Cresceram'], ['menos', 'Caíram'], ['novo', 'Novos']]) + (lg.slice(0, ds.tr ? 999 : 8).map(x => `<div class="p-bar"><span class="p-l"><strong>${esc(x.n)}</strong><b class="${x.a >= x.b ? 'p-up' : 'p-dn'}">${difT(x)}</b></span><span class="p-l p-m"><span>${difD(x)}</span><span>${difP(x)}</span></span></div>`).join('') || '<p class="p-m">Nenhum cliente aqui.</p>') + maisB('tr', lg.length)
+      : '<p class="p-m">Para comparar, é preciso ter as vendas da coleção passada (ex.: FW26 para comparar com FW27). Suba o histórico em Pedidos, Subir planilha.</p>'), 0, 5);
+    h += `<div class="p-co">${e}</div>${d ? `<div class="p-co">${d}</div>` : ''}`;
+    if (todos) { const f = X.fatia, cel = c => `<td style="background:rgba(173,0,5,${(c.q * 0.85).toFixed(2)});color:${c.q > 0.55 ? '#fff' : '#141414'}">${c.v ? `<b>${Math.round(c.q * 100)}%</b><small>${din0(c.v)}</small>` : '–'}</td>`;
+      h += cart('Representante x Collab', `<p class="p-m">Quanto cada um vendeu dentro do total da Collab${ds.marca ? ', na marca e em cada coleção' : ', no geral e em cada marca. Escolha uma marca no filtro para abrir por coleção'}.</p><div class="p-sc"><table class="p-mx"><thead><tr><th class="t">Representante</th>${f.cs.map(c => `<th>${esc(c.n)}</th>`).join('')}</tr></thead><tbody>${f.rs.map(x => `<tr><td class="t">${esc(x.n)}</td>${x.c.map(cel).join('')}</tr>`).join('')}<tr><td class="t">Total Collab</td>${f.cs.map(c => `<td><b>${din0(c.t)}</b></td>`).join('')}</tr></tbody></table></div>`, 1, 6); }
+    return h + '</div>';
+  }
+  /* cliente nesta coleção x a mesma coleção do ano anterior */
+  const difT = x => (x.a >= x.b ? '▲ +' : '▼ −') + din0(Math.abs(x.a - x.b)), difD = x => x.b ? 'de ' + din0(x.b) + ' para ' + din0(x.a) : 'primeira compra: ' + din0(x.a);
+  const difP = x => !x.b ? 'novo' : !x.a ? 'ainda não comprou' : (x.a >= x.b ? '+' : '−') + Math.abs(Math.round((x.a / x.b - 1) * 100)) + '%';
+  function cresce(vs, cols, marcas) {
+    const pares = []; let op = [], bs = '';
+    if (ds.col) { op = cols(ds.marca).filter(c => c !== ds.col); bs = op.includes(ds.base) ? ds.base : anterior(ds.marca, ds.col, op); if (bs) pares.push([ds.marca, ds.col, bs]); }
+    else marcas.filter(m => !ds.marca || cn(m) === cn(ds.marca)).forEach(m => { const l = cols(m), q = l.map(c => [m, c, anterior(m, c, l)]).filter(x => x[2]); q.forEach(x => { if (!q.some(y => y[2] === x[1])) pares.push(x); }); });
+    const g = new Map(), pega = p => { const k = p.cnpj || cn(p.cliente), o = g.get(k) || { n: p.cliente, a: 0, b: 0 }; g.set(k, o); return o; };
+    pares.forEach(([m, c, b]) => vs.forEach(p => { if (cn(p.marca) !== cn(m) || (ds.rep && p.repEmail !== ds.rep)) return; if (cn(p.colecao) === cn(c)) pega(p).a += p.valor; else if (cn(p.colecao) === cn(b)) pega(p).b += p.valor; }));
+    return { pares, op, b: bs, txt: pares.slice(0, 4).map(x => x[0] + ': ' + x[1] + ' contra ' + x[2]).join(' · ') + (pares.length > 4 ? ' e mais ' + (pares.length - 4) : ''),
+      lista: q => [...g.values()].filter(x => q === 'novo' ? !x.b : q === 'mais' ? x.b && x.a > x.b : x.a < x.b).sort((x, y) => q === 'menos' ? (x.a - x.b) - (y.a - y.b) : (y.a - y.b) - (x.a - x.b)) };
+  }
+  /* quanto cada representante vendeu dentro do total da Collab */
+  function fatia(vs, cols, marcas, reps) {
+    const cs = [['Geral', () => true]].concat(ds.marca ? [[ds.marca, p => cn(p.marca) === cn(ds.marca)]].concat(cols(ds.marca).filter(c => !ds.col || c === ds.col).map(c => [c, p => cn(p.marca) === cn(ds.marca) && cn(p.colecao) === cn(c)])) : marcas.map(m => [m, p => cn(p.marca) === cn(m)])).map(([n, f]) => { const l = vs.filter(f), o = new Map(); l.forEach(p => o.set(p.repEmail, (o.get(p.repEmail) || 0) + p.valor)); return { n, o, t: l.reduce((s, p) => s + p.valor, 0) }; }).filter((c, i) => !i || c.t);
+    return { cs, rs: [...reps].filter(x => !ds.rep || x[0] === ds.rep).sort((a, b) => (cs[0].o.get(b[0]) || 0) - (cs[0].o.get(a[0]) || 0)).map(x => ({ n: x[1], c: cs.map(c => { const v = c.o.get(x[0]) || 0; return { v, q: c.t ? v / c.t : 0 }; }) })) };
+  }
+
+  /* ---------- apresentação: os mesmos slides vão para a tela cheia e para o PDF ---------- */
+  function slides() {
+    const X = conta(), S = [], soma = l => l.reduce((s, p) => s + p.valor, 0), dia = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), h = D.hoje;
+    let i1, f1, i0, f0; if (ds.per === 'ant') { f1 = dia(h.slice(0, 8) + '01', -1); i1 = f1.slice(0, 8) + '01'; f0 = dia(i1, -1); i0 = f0.slice(0, 8) + '01'; } else { const n = Number(ds.per); f1 = h; i1 = dia(h, 1 - n); f0 = dia(i1, -1); i0 = dia(i1, -n); }
+    const per = dataF(i1) + ' a ' + dataF(f1), no = (a, b) => X.venda.filter(p => p.data >= a && p.data <= b), P = no(i1, f1), A = no(i0, f0), vp = soma(P), va = soma(A);
+    const barM = g => ({ n: g.n, v: g.meta > 0 ? pc(g.val, g.meta) + '%' : 'sem meta', p: g.val / Math.max(g.val, g.meta, 1), m: g.meta > 0 ? g.meta / Math.max(g.val, g.meta) : 0, ok: g.meta > 0 && g.val >= g.meta, x: din0(g.val) + (g.meta > 0 ? ' de ' + din0(g.meta) : '') });
+    const barV = l => { const mx = Math.max(1, ...l.map(g => g.val)), t = l.reduce((s, g) => s + g.val, 0) || 1; return l.map(g => ({ n: g.n, v: din0(g.val), p: g.val / mx, x: num(g.ped) + (g.ped === 1 ? ' pedido' : ' pedidos') + ' · ' + Math.round(g.val / t * 100) + '% do período' })); };
+    const poe = (t, s, b) => { for (let i = 0; i < b.length; i += 10) S.push({ t: t + (i ? ' (continuação)' : ''), s, b: b.slice(i, i + 10) }); };
+    const filtro = [ds.marca || 'Todas as marcas', ds.col, ds.rep ? nomeRep(ds.rep) : ''].filter(Boolean).join(' · ');
+    S.push({ capa: 1, t: 'Resultado de vendas', s: filtro, x: 'Reunião ' + { 7: 'semanal', 15: 'quinzenal', 30: 'mensal', ant: 'mensal' }[ds.per] + ' · ' + per });
+    if (X.meta) S.push({ t: X.val >= X.meta ? 'Meta batida: ' + pc(X.val, X.meta) + '%' : 'Já fizemos ' + pc(X.val, X.meta) + '% da meta', s: filtro, k: [[din0(X.meta), 'meta'], [din0(X.val), 'realizado'], [din0(Math.abs(X.meta - X.val)), X.val >= X.meta ? 'acima da meta' : 'falta para a meta'], [X.aten + ' de ' + X.cli.length, 'clientes atendidos']], b: [Object.assign(barM({ n: 'Meta x realizado', val: X.val, meta: X.meta }))] });
+    const cmp = va ? (vp >= va ? '+' : '−') + Math.abs(Math.round((vp / va - 1) * 100)) + '%' : '–';
+    S.push({ t: P.length ? 'No período, vendemos ' + din0(vp) : 'Nenhuma venda lançada no período', s: per + ' · comparado com ' + dataF(i0) + ' a ' + dataF(f0) + (va ? ' (' + din0(va) + ')' : ' (sem vendas)'), k: [[din0(vp), 'vendido no período'], [cmp, 'contra o período anterior'], [num(P.length), 'pedidos'], [num(P.reduce((s, p) => s + p.pecas, 0)), 'peças']], b: barV(agrupa(P, X.todos && !ds.rep ? 'repEmail' : 'marca', X.todos && !ds.rep ? 'rep' : 'marca')).slice(0, 6) });
+    if (X.marcas.length > 1) poe('Meta x realizado por marca', filtro, X.marcas.map(barM));
+    if (X.colecoes.length) poe('Meta x realizado por coleção', filtro, X.colecoes.map(barM));
+    if (X.todos && X.mreps.length) poe('Meta por representante', 'Venda dos clientes pelos quais cada um é responsável', X.mreps.map(barM));
+    if (X.fatia && X.fatia.rs.length) { const f = X.fatia, q = f.cs.map((c, i) => i).filter(i => i), pg = []; for (let i = 0; i < Math.max(1, q.length); i += 6) pg.push([0].concat(q.slice(i, i + 6)));
+      pg.forEach((ix, n) => { for (let j = 0; j < f.rs.length; j += 9) S.push({ t: 'Representante x Collab' + (n || j ? ' (continuação)' : ''), s: 'Quanto cada um vendeu dentro do total da Collab', tab: { h: ix.map(i => f.cs[i].n), l: f.rs.slice(j, j + 9).map(r => [r.n, ix.map(i => r.c[i])]), t: ix.map(i => din0(f.cs[i].t)) } }); }); }
+    const fa = X.clientes('falta').slice(0, 10), be = X.clientes('vendeu').slice(0, 10), up = X.cresce.lista('mais').slice(0, 10), dn = X.cresce.lista('menos').slice(0, 10);
+    const barD = l => { const mx = Math.max(1, ...l.map(x => Math.abs(x.a - x.b))); return l.map(x => ({ n: x.n, v: difT(x).slice(2), p: Math.abs(x.a - x.b) / mx, ok: x.a >= x.b, cz: x.a < x.b, x: difD(x) + ' · ' + difP(x) })); };
+    if (be.length) S.push({ t: 'Clientes que mais compraram', s: filtro, b: be.map(barM) });
+    if (fa.length) S.push({ t: 'Onde está o que falta para a meta', s: 'Clientes com a maior diferença entre meta e realizado', b: fa.map(barM) });
+    if (up.length) S.push({ t: 'Clientes que mais cresceram', s: X.cresce.txt, b: barD(up) });
+    if (dn.length) S.push({ t: 'Clientes que caíram ou ainda não compraram', s: X.cresce.txt, b: barD(dn) });
+    return S;
+  }
+  function slideHtml(s) {
+    if (s.capa) return `<div class="p-capa"><small>Collab Paradise</small><h2>${esc(s.t)}</h2><p>${esc(s.s)}</p><p>${esc(s.x)}</p></div>`;
+    return `<h2>${esc(s.t)}</h2><p class="p-m">${esc(s.s)}</p>${s.k ? `<div class="p-kpi">${s.k.map(k => `<div><b>${esc(k[0])}</b><small>${esc(k[1])}</small></div>`).join('')}</div>` : ''}${s.b ? `<div class="p-sb${s.b.length > 5 ? ' dois' : ''}" style="--n:${Math.ceil(s.b.length / 2)}">${s.b.map(b => `<div><span class="p-l"><strong>${esc(b.n)}</strong><b>${esc(b.v)}</b></span><span class="p-bul"><i class="${b.ok ? 'ok' : b.cz ? 'cz' : ''}" style="width:${(b.p * 100).toFixed(1)}%"></i>${b.m ? `<u style="left:${(b.m * 100).toFixed(1)}%"></u>` : ''}</span><span class="p-m">${esc(b.x)}</span></div>`).join('')}</div>` : ''}
+      ${s.tab ? `<div class="p-sc"><table class="p-mx"><thead><tr><th class="t">Representante</th>${s.tab.h.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.tab.l.map(([n, c]) => `<tr><td class="t">${esc(n)}</td>${c.map(x => `<td style="background:rgba(173,0,5,${(x.q * 0.85).toFixed(2)});color:${x.q > 0.55 ? '#fff' : '#141414'}">${x.v ? `<b>${Math.round(x.q * 100)}%</b><small>${din0(x.v)}</small>` : '–'}</td>`).join('')}</tr>`).join('')}<tr><td class="t">Total Collab</td>${s.tab.t.map(x => `<td><b>${esc(x)}</b></td>`).join('')}</tr></tbody></table></div>` : ''}`;
+  }
+  const nomeApr = () => 'apresentacao-' + nor([ds.marca || 'todas-as-marcas', ds.col, ds.rep ? nomeRep(ds.rep) : ''].filter(Boolean).join('-')).replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + '-' + D.hoje + '.pdf';
+  /* fica fora da caixa da tela, para ocupar o monitor inteiro */
+  function fora(cls) { const w = document.createElement('div'); w.className = 'ped p-fora ' + cls; document.body.appendChild(w); return w; }
+  function apresenta() {
+    const S = slides(), w = fora('p-apr'); let i = 0; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Apresentação'); w.tabIndex = -1;
+    const vai = n => { i = Math.max(0, Math.min(S.length - 1, n)); w.innerHTML = `<div class="p-sld${S[i].capa ? ' capa' : ''}">${slideHtml(S[i])}</div><div class="p-pe"><button class="p-b" data-x="fim" type="button">Sair</button><button class="p-b" data-x="pdf" type="button">PDF</button><span class="p-m">${i + 1} de ${S.length}</span><button class="p-b" data-x="ant" type="button" aria-label="Slide anterior"${i ? '' : ' disabled'}>‹</button><button class="p-b pri" data-x="prox" type="button" aria-label="Próximo slide"${i < S.length - 1 ? '' : ' disabled'}>›</button></div>`; w.focus(); };
+    const tecla = e => { if (!w.isConnected) return document.removeEventListener('keydown', tecla); if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); vai(i + 1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); vai(i - 1); } else if (e.key === 'Escape') fim(); };
+    const fim = () => { document.removeEventListener('keydown', tecla); w.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); };
+    w.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x; if (x === 'fim') fim(); else if (x === 'pdf') entrega({ slides: S }, 'pdf', nomeApr()); else vai(i + (x === 'prox' ? 1 : -1)); });
+    document.addEventListener('keydown', tecla); vai(0);
+    try { const p = w.requestFullscreen && w.requestFullscreen(); if (p) p.catch(() => { }); } catch (e) { }
+  }
+
   /* ---------- relatórios: os mesmos quadros vão para a tela, o Excel e o PDF ---------- */
   const PER = { '': 'Todo o período', mes: 'Este mês', ant: 'Mês passado' };
   function rel() {
@@ -362,13 +503,25 @@ window.PedidosTela = (function () {
   }
   /* PDF sem biblioteca: A4 deitado, tabelas com cabeçalho repetido em cada página */
   function fazPdf(R) {
-    const W = 842, HT = 595, M = 32, pg = [], cv = document.createElement('canvas').getContext('2d'), ESP = { '–': 150, '—': 151, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '…': 133, '€': 128 };
+    const W = 842, HT = R.slides ? 474 : 595, M = 32, pg = [], cv = document.createElement('canvas').getContext('2d'), ESP = { '–': 150, '—': 151, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '…': 133, '−': 45, '€': 128 };
     const larg = (t, z, b) => { cv.font = (b ? 'bold ' : '') + '100px Helvetica, Arial, "Liberation Sans", sans-serif'; return cv.measureText(t).width * z / 100; };
     const limpa = t => [...String(t).replace(/[\u00a0\u202f]/g, ' ')].map(c => ESP[c] ? String.fromCharCode(ESP[c]) : c.charCodeAt(0) > 255 || c.length > 1 ? '?' : c).join('').replace(/([\\()])/g, '\\$1');
     let c = [], y = 0;
     const nova = () => { c = []; pg.push(c); y = HT - M; }, ret = (x, yy, w, h, cor) => c.push(`${cor} rg ${x.toFixed(1)} ${yy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`);
     const txt = (t, x, yy, z, b, cor) => c.push(`BT ${cor || '0.08 0.08 0.08'} rg /F${b ? 2 : 1} ${z} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${limpa(t)}) Tj ET`);
     const cabe = (t, w, z, b) => { t = String(t); if (larg(t, z, b) <= w) return t; while (t && larg(t + '…', z, b) > w) t = t.slice(0, -1); return t + '…'; };
+    if (R.slides) R.slides.forEach(s => {
+      nova(); const CZ = '0.4 0.4 0.4', V = '0.68 0 0.02', L = W - 2 * M;
+      if (s.capa) { ret(0, 0, W, HT, V); txt('Collab Paradise', 60, 300, 16, true, '1 1 1'); txt(cabe(s.t, W - 120, 44, true), 60, 245, 44, true, '1 1 1'); txt(cabe(s.s, W - 120, 18), 60, 205, 18, false, '1 1 1'); txt(cabe(s.x, W - 120, 18), 60, 180, 18, false, '1 1 1'); return; }
+      ret(0, HT - 8, W, 8, V); txt(cabe(s.t, L, 26, true), M, HT - 46, 26, true); txt(cabe(s.s, L, 11), M, HT - 64, 11, false, CZ); y = HT - 82;
+      if (s.k) { const kw = L / 4; s.k.forEach((k, i) => { const x = M + i * kw; ret(x, y - 62, kw - 10, 62, '0.96 0.96 0.95'); txt(cabe(k[0], kw - 30, 22, true), x + 10, y - 30, 22, true); txt(k[1], x + 10, y - 48, 10.5, false, CZ); }); y -= 82; }
+      if (s.b) { const dois = s.b.length > 5, n = dois ? Math.ceil(s.b.length / 2) : s.b.length, w = dois ? (L - 30) / 2 : L, ha = Math.min(70, (y - 34) / Math.max(n, 1));
+        s.b.forEach((b, i) => { const x = M + (dois && i >= n ? w + 30 : 0), yy = y - (dois ? i % n : i) * ha, vl = larg(b.v, 13, true); txt(cabe(b.n, w - vl - 12, 13, true), x, yy - 13, 13, true); txt(b.v, x + w - vl, yy - 13, 13, true); ret(x, yy - 31, w, 12, '0.92 0.92 0.9'); if (b.p > 0) ret(x, yy - 31, Math.max(1, w * b.p), 12, b.ok ? '0.12 0.48 0.23' : b.cz ? '0.54 0.53 0.5' : V); if (b.m) ret(x + w * b.m - 2.5, yy - 34, 2.5, 18, '0.08 0.08 0.08'); txt(cabe(b.x, w, 10), x, yy - 44, 10, false, CZ); }); }
+      if (s.tab) { const nc = s.tab.h.length, w0 = 170, w = (L - w0) / nc, ha = Math.min(40, (y - 30) / (s.tab.l.length + 2)), meio = (t, i, yy, z, b, cor) => { t = cabe(t, w - 8, z, b); txt(t, M + w0 + i * w + (w - larg(t, z, b)) / 2, yy, z, b, cor); };
+        s.tab.h.forEach((h, i) => meio(h, i, y - ha / 2 - 4, 11, true, CZ)); y -= ha;
+        s.tab.l.forEach(([n, cs]) => { txt(cabe(n, w0 - 8, 12, true), M, y - ha / 2 - 4, 12, true); cs.forEach((q, i) => { const m = q.q * 0.85, f = v => (1 - m * (1 - v)).toFixed(3); ret(M + w0 + i * w + 1, y - ha + 1, w - 2, ha - 2, f(0.68) + ' ' + f(0) + ' ' + f(0.02)); const cor = q.q > 0.55 ? '1 1 1' : '0.08 0.08 0.08'; if (q.v) { meio(Math.round(q.q * 100) + '%', i, y - ha / 2 + 1, 12, true, cor); meio(din0(q.v), i, y - ha / 2 - 11, 9, false, cor); } else meio('–', i, y - ha / 2 - 4, 11, false, cor); }); y -= ha; });
+        txt('Total Collab', M, y - ha / 2 - 4, 12, true); s.tab.t.forEach((v, i) => meio(v, i, y - ha / 2 - 4, 11, true)); }
+    }); else {
     nova(); txt(R.tit, M, y - 16, 18, true, '0.68 0 0.02'); txt('Collab Paradise · ' + R.sub, M, y - 32, 10, false, '0.4 0.4 0.4'); y -= 48;
     const kw = (W - 2 * M) / 4;
     R.k.forEach(([n, v, t], i) => { const x = M + (i % 4) * kw, yy = y - Math.floor(i / 4) * 46; ret(x, yy - 40, kw - 8, 40, '0.96 0.96 0.95'); txt(fmtC(v, t), x + 8, yy - 18, 14, true); txt(n, x + 8, yy - 32, 8.5, false, '0.4 0.4 0.4'); });
@@ -387,7 +540,8 @@ window.PedidosTela = (function () {
       if (!t.lin.length) { txt('Sem registros.', M + 4, y - 10, 8); y -= 14; }
       y -= 16;
     });
-    pg.forEach((q, i) => { c = q; const n = 'Página ' + (i + 1) + ' de ' + pg.length; txt(n, W - M - larg(n, 8), 16, 8, false, '0.4 0.4 0.4'); });
+    }
+    pg.forEach((q, i) => { if (R.slides && !i) return; c = q; const n = 'Página ' + (i + 1) + ' de ' + pg.length; txt(n, W - M - larg(n, 8), 16, 8, false, '0.4 0.4 0.4'); });
     const ob = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_, i) => 5 + i * 2 + ' 0 R').join(' ')}]>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'];
     pg.forEach((q, i) => { const t = q.join('\n'); ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${HT}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6 + i * 2} 0 R>>`, `<</Length ${t.length}>>\nstream\n${t}\nendstream`); });
     let d = '%PDF-1.4\n'; const of = ob.map((o, i) => { const p = d.length; d += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; }), xr = d.length;
@@ -615,11 +769,11 @@ window.PedidosTela = (function () {
     return p;
   }
   async function verAnexos(id) {
-    const p = D.pedidos.find(x => x.id === id), o = document.createElement('div'); o.className = 'p-ov';
+    const p = D.pedidos.find(x => x.id === id), w = fora(''), o = document.createElement('div'); o.className = 'p-ov';
     o.innerHTML = `<div class="p-card" role="dialog" aria-label="Cópia do pedido"><div class="p-l"><h3>${esc(p.cliente)}${p.numero ? ' · nº ' + esc(p.numero) : ''}</h3><button class="p-b" type="button" data-x="1">Fechar</button></div>${p.anexos.map(a => `<button class="p-b p-arq" type="button" data-a="${esc(a.id)}">${CLIPE}<span>${esc(a.nome)}</span></button>`).join('')}<div data-r="arq"></div></div>`;
     o.addEventListener('click', async ev => {
       ev.stopPropagation();
-      if (ev.target === o || ev.target.closest('[data-x]')) return o.remove();
+      if (ev.target === o || ev.target.closest('[data-x]')) return w.remove();
       const b = ev.target.closest('[data-a]'); if (!b) return;
       const el = o.querySelector('[data-r=arq]'); el.innerHTML = '<p class="p-m">Abrindo…</p>';
       try {
@@ -627,7 +781,7 @@ window.PedidosTela = (function () {
         el.innerHTML = (r.tipo.indexOf('image/') === 0 ? `<img src="${u}" alt="Cópia do pedido">` : '') + (O.demo ? '<p class="p-m">No sistema, aqui aparece o botão para abrir ou baixar o arquivo.</p>' : `<a class="p-b pri" href="${u}" target="_blank" download="${esc(r.nome)}">Baixar arquivo</a>`);
       } catch (e) { el.innerHTML = '<div class="p-err">' + esc(e.message) + '</div>'; }
     });
-    B.appendChild(o);
+    w.appendChild(o);
   }
 
   /* ---------- lançar / editar ---------- */
@@ -711,6 +865,9 @@ window.PedidosTela = (function () {
   function clique(ev) {
     const b = ev.target.closest('[data-p]'); if (!b || b.disabled) return; ev.stopPropagation();
     const a = b.dataset.p, v = b.dataset.v;
+    if (a === 'apres') return apresenta();
+    if (a === 'aprespdf') return entrega({ slides: slides() }, 'pdf', nomeApr());
+    if (a === 'dset') { ds[b.dataset.t] = v; if (b.dataset.t === 'marca') { ds.col = ''; ds.base = ''; } const y = window.scrollY; desenha(); return window.scrollTo(0, y); }
     if (a === 'recarrega') { D = null; F = null; return carregar(); }
     if (a === 'aba') { aba = v; MA = ''; return desenha(); }
     if (a === 'imp' || a === 'itroca') { IM = { nome: '' }; msg = ''; desenha(); return window.scrollTo(0, 0); }
@@ -765,6 +922,11 @@ window.PedidosTela = (function () {
     }
     if (t.f === 'arq') return anexa(ev.target.files);
     if (t.f === 'can') { fil.can = ev.target.checked; return refaz(); }
+    if (t.f === 'dmarca') { ds.marca = ev.target.value; ds.col = ''; ds.base = ''; return desenha(); }
+    if (t.f === 'dcol') { ds.col = ev.target.value; ds.base = ''; return desenha(); }
+    if (t.f === 'drep') { ds.rep = ev.target.value; return desenha(); }
+    if (t.f === 'dper') { ds.per = ev.target.value; return; }
+    if (t.f === 'dbase') { const y = window.scrollY; ds.base = ev.target.value; desenha(); return window.scrollTo(0, y); }
     if (t.f === 'rmarca') { rl.marca = ev.target.value; rl.col = ''; return desenha(); }
     if (t.f === 'rcol') { rl.col = ev.target.value; return desenha(); }
     if (t.f === 'rper') { rl.per = ev.target.value; return desenha(); }
@@ -782,5 +944,5 @@ window.PedidosTela = (function () {
     if (t.c === 'valor') { const n = lerNum(F.valor); if (n > 0) { F.valor = din(n).slice(3); ev.target.value = F.valor; } }
     if (t.c === 'pecas') { const n = lerNum(F.pecas); if (n > 0) { F.pecas = num(n); ev.target.value = F.pecas; } }
   }
-  return { abrir: abrir, limpar() { D = null; F = null; MF = null; IM = null; T = ''; } };
+  return { abrir: abrir, limpar() { document.querySelectorAll('.p-fora').forEach(x => x.remove()); D = null; F = null; MF = null; IM = null; T = ''; } };
 })();
