@@ -72,6 +72,9 @@ function dadosPedidos_(n, token) {
   l.forEach(function (p) { delete p.linha; });
   var r = { pedidos: l, metas: metas, pode: { lanca: x.lanca, todos: x.todos, resumo: x.resumo, metas: !!x.metas }, eu: x.papel === 'rep' ? x.email : '', hoje: pedData_(new Date(), 'yyyy-MM-dd'),
     planilha: x.papel === 'master' ? sh.getParent().getUrl() : '', reps: [], marcas: [], clientes: [] };
+  /* grupo de cada loja que aparece nos pedidos dessa pessoa, para somar redes no ranking de clientes */
+  var tem = {}; r.grupos = {}; l.forEach(function (p) { if (p.cnpj) tem[p.cnpj] = true; });
+  storePlanilha_().ler('Clientes').forEach(function (c) { var k = pedCnpj_(c['CNPJ']), g = String(c['Grupo'] || '').trim(); if (g && tem[k]) r.grupos[k] = g; });
   r.reps = mktReps_().filter(function (y) { return x.todos || y.email === x.email; }).map(function (y) { return { nome: y.nome, email: y.email }; });
   if (x.lanca) {
     r.marcas = pedMarcas_();

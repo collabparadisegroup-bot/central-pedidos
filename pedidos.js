@@ -71,6 +71,8 @@ window.PedidosTela = (function () {
 .ped .p-tg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ped .p-tg .p-b{padding:7px 11px;font-size:13px}.ped .p-tg .p-b.on{background:#141414;border-color:#141414;color:#fff}
 .ped .p-leg{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.ped .p-leg i{display:inline-block;width:14px;height:10px;border-radius:3px;background:#ad0005;margin-right:5px}.ped .p-leg i.ok{background:#1f7a3a}.ped .p-leg i.m{width:3px;height:14px;background:#141414;vertical-align:-2px}
 .ped .p-mx{width:100%;border-collapse:separate;border-spacing:2px;font-size:13.5px}.ped .p-mx th{font-size:12px;color:#444;padding:6px 10px;text-align:center;white-space:nowrap}.ped .p-mx td{padding:9px 10px;text-align:center;border-radius:5px;white-space:nowrap}.ped .p-mx .t{text-align:left;font-weight:700;position:sticky;left:0;background:#fff}.ped .p-mx td small{display:block;color:inherit;font-size:11.5px}
+.ped .p-rk{align-items:center}.ped .p-rk .p-i{width:auto;max-width:190px}.ped .p-rks{display:grid;gap:20px}.ped .p-rks>div{min-width:0}.ped .p-rks h4.p-mt{margin-top:24px}.ped .p-rks h4{margin:4px 0;font-size:14px}
+.ped .p-rko{display:grid;grid-template-columns:34px minmax(0,1fr)}.ped .p-pos{color:#6b6b6b}
 .ped .p-reu label{display:flex;align-items:center;gap:8px}
 .ped.p-apr{position:fixed;inset:0;z-index:90;background:#fff;color:#141414;display:flex;flex-direction:column;outline:0;font-size:clamp(14px,1.45vw,26px)}
 .ped .p-sld{flex:1;overflow:auto;padding:4vmin 5vw 2vmin;border-top:10px solid #ad0005}.ped .p-sld h2{font:800 2.5em/1.05 "Barlow Condensed",sans-serif;margin:0 0 .15em}.ped .p-sld>.p-m{margin:0 0 1.2em;font-size:1em}.ped .p-sld .p-m,.ped .p-sld small{font-size:.85em}
@@ -97,6 +99,7 @@ window.PedidosTela = (function () {
 .ped .p-kpi{grid-template-columns:repeat(4,1fr)}.ped .p-form{grid-template-columns:1fr 1fr}.ped .p-form .p-w{grid-column:1/-1}
 .ped .p-fil{grid-template-columns:repeat(4,1fr)}}
 @container (min-width:900px){
+.ped .p-rks{grid-template-columns:3fr 2fr;gap:36px}
 .ped .p-sb.dois{grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--n),auto);grid-auto-flow:column;column-gap:3em}
 .ped .p-dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.ped .p-co{display:grid}.ped .p-co>*{order:0!important}.ped .p-dash>.p-w{grid-column:1/-1}.ped .p-fil.p-fdash{grid-template-columns:repeat(3,1fr)}
 .ped .p-map{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}.ped .p-pan.p-dois{grid-template-columns:1fr 1fr}
@@ -131,13 +134,13 @@ window.PedidosTela = (function () {
   let B = null, O = null, T = '', D = null, F = null, msg = '', conf = false, ocupado = false, lim = 60;
   let IM = null, lido = 0;
   let rl = { marca: '', col: '', per: '' };
-  let ds = { marca: '', col: '', rep: '', base: '', cl: 'falta', cr: 'mais', tc: false, tr: false, per: '7' };
+  let ds = { marca: '', col: '', rep: '', base: '', cl: 'falta', cr: 'mais', tc: false, tr: false, tm: false, per: '7', an: '', gr: 'grupo' };
   let aba = '', MA = '', MF = null, mq = '', mf = { q: '', rep: '', sit: '' };
   let fil = { q: '', per: '', rep: '', marca: '', col: '', can: false };
 
   function abrir(box, opts) {
     if (!document.getElementById('pedCss')) { const s = document.createElement('style'); s.id = 'pedCss'; s.textContent = CSS; document.head.appendChild(s); }
-    if (T !== opts.token) { D = null; F = null; MF = null; IM = null; MA = ''; aba = ''; ds = { marca: '', col: '', rep: '', base: '', cl: 'falta', cr: 'mais', tc: false, tr: false, per: '7' }; rl = { marca: '', col: '', per: '' }; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
+    if (T !== opts.token) { D = null; F = null; MF = null; IM = null; MA = ''; aba = ''; ds = { marca: '', col: '', rep: '', base: '', cl: 'falta', cr: 'mais', tc: false, tr: false, tm: false, per: '7', an: '', gr: 'grupo' }; rl = { marca: '', col: '', per: '' }; msg = ''; T = opts.token; fil = { q: '', per: '', rep: '', marca: '', col: '', can: false }; }
     B = document.createElement('div'); B.className = 'ped'; O = opts;
     box.innerHTML = ''; box.appendChild(B);
     B.addEventListener('click', clique); B.addEventListener('input', digita); B.addEventListener('change', muda);
@@ -326,6 +329,7 @@ window.PedidosTela = (function () {
       marcas: junta(ms.map(x => ({ k: cn(x.m.marca), n: x.m.marca, meta: x.meta, val: x.val })), x => x.k, x => x.n).sort((a, b) => b.meta - a.meta),
       colecoes: ms.map(x => ({ n: x.m.marca + ' · ' + x.m.colecao, val: x.val, meta: x.meta, at: x.cl.filter(c => c.ped).length, q: x.cl.length })).sort((a, b) => b.meta - a.meta),
       mreps: junta([].concat(...ms.map(x => x.reps.map(g => ({ k: g.k, n: g.n, meta: g.meta, val: g.val })))), x => x.k, x => x.n).sort((a, b) => b.val / (b.meta || 1) - a.val / (a.meta || 1)),
+      maiores: maiores(noAno(venda)), mrep: todos ? rank(noAno(venda), p => p.repEmail || cn(p.rep), p => p.rep) : [], rmarcas: rank(noAno(venda), p => cn(p.marca), p => p.marca),
       cresce: cresce(vs, cols, [...mc.values()]), fatia: todos ? fatia(vs, cols, [...mc.values()].sort(ord), reps) : null };
   }
   const PERS = { 7: 'Semanal (últimos 7 dias)', 15: 'Quinzenal (últimos 15 dias)', 30: 'Mensal (últimos 30 dias)', ant: 'Mês passado fechado' };
@@ -353,6 +357,9 @@ window.PedidosTela = (function () {
     e += cart('Clientes que mais cresceram', (ds.col && g.op.length ? `<label class="p-m">Comparar com <select class="p-i" data-f="dbase" aria-label="Comparar com a coleção"><option value="">Escolha a coleção</option>${g.op.map(c => `<option${c === g.b ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : '')
       + (g.pares.length ? `<p class="p-m">${esc(g.txt)}</p>` + tog('cr', [['mais', 'Cresceram'], ['menos', 'Caíram'], ['novo', 'Novos']]) + (lg.slice(0, ds.tr ? 999 : 8).map(x => `<div class="p-bar"><span class="p-l"><strong>${esc(x.n)}</strong><b class="${x.a >= x.b ? 'p-up' : 'p-dn'}">${difT(x)}</b></span><span class="p-l p-m"><span>${difD(x)}</span><span>${difP(x)}</span></span></div>`).join('') || '<p class="p-m">Nenhum cliente aqui.</p>') + maisB('tr', lg.length)
       : '<p class="p-m">Para comparar, é preciso ter as vendas da coleção passada (ex.: FW26 para comparar com FW27). Suba o histórico em Pedidos, Subir planilha.</p>'), 0, 5);
+    const mx = X.maiores, tm = mx.reduce((s, x) => s + x.val, 0), rm = X.rmarcas, tg = D.grupos && Object.keys(D.grupos).length, de = todos ? 'da Collab' : 'das suas vendas', anos = unicos(p => p.data.slice(0, 4)).reverse();
+    if (venda.length) h += `<section class="p-card p-w"><div class="p-l p-rk"><h3>Maiores clientes e marcas</h3>${sel('dano', ds.an, 'Todo o período', anos.map(a => [a, 'Pedidos de ' + a]))}</div><p class="p-m">Valor vendido ${todos ? 'pela Collab' : 'por você'}, somando todas as marcas e coleções do filtro.</p><div class="p-rks"><div><h4>Clientes</h4>${tg ? tog('gr', [['grupo', 'Por grupo'], ['loja', 'Por loja']]) : ''}${mx.slice(0, ds.tm ? 999 : 10).map((x, i) => rkH(x, i, mx[0].val, tm, de, x.m.map(y => esc(y.n) + ' ' + din0(y.val)).join(' · '))).join('') || '<p class="p-m">Nenhuma venda nesse ano.</p>'}${mx.length > 10 ? `<button class="p-b lig" type="button" data-p="dset" data-t="tm" data-v="${ds.tm ? '' : '1'}">${ds.tm ? 'Mostrar menos' : 'Mostrar todos (' + mx.length + ')'}</button>` : ''}</div>
+      <div><h4>Marcas</h4>${rm.map((x, i) => rkH(x, i, rm[0].val, tm, de, num(x.cl.size) + (x.cl.size === 1 ? ' cliente' : ' clientes') + ' · ' + num(x.pec) + ' peças<br>Maior cliente: <b>' + esc(topo1(x).n) + '</b> ' + din0(topo1(x).val))).join('')}${X.mrep.length ? '<h4 class="p-mt">Maior cliente de cada representante</h4>' + X.mrep.map(x => { const c = topo1(x); return `<div class="p-bar"><span class="p-l"><strong>${esc(x.n)}</strong><b>${din0(c.val)}</b></span><span class="p-m">${esc(c.n)} · ${pc1(c.val, x.val)} das vendas desse representante</span></div>`; }).join('') : ''}</div></div></section>`;
     h += `<div class="p-co">${e}</div>${d ? `<div class="p-co">${d}</div>` : ''}`;
     if (todos) { const f = X.fatia, cel = c => `<td style="background:rgba(173,0,5,${(c.q * 0.85).toFixed(2)});color:${c.q > 0.55 ? '#fff' : '#141414'}">${c.v ? `<b>${Math.round(c.q * 100)}%</b><small>${din0(c.v)}</small>` : '–'}</td>`;
       h += cart('Representante x Collab', `<p class="p-m">Quanto cada um vendeu dentro do total da Collab${ds.marca ? ', na marca e em cada coleção' : ', no geral e em cada marca. Escolha uma marca no filtro para abrir por coleção'}.</p><div class="p-sc"><table class="p-mx"><thead><tr><th class="t">Representante</th>${f.cs.map(c => `<th>${esc(c.n)}</th>`).join('')}</tr></thead><tbody>${f.rs.map(x => `<tr><td class="t">${esc(x.n)}</td>${x.c.map(cel).join('')}</tr>`).join('')}<tr><td class="t">Total Collab</td>${f.cs.map(c => `<td><b>${din0(c.t)}</b></td>`).join('')}</tr></tbody></table></div>`, 1, 6); }
@@ -361,6 +368,19 @@ window.PedidosTela = (function () {
   /* cliente nesta coleção x a mesma coleção do ano anterior */
   const difT = x => (x.a >= x.b ? '▲ +' : '▼ −') + din0(Math.abs(x.a - x.b)), difD = x => x.b ? 'de ' + din0(x.b) + ' para ' + din0(x.a) : 'primeira compra: ' + din0(x.a);
   const difP = x => !x.b ? 'novo' : !x.a ? 'ainda não comprou' : (x.a >= x.b ? '+' : '−') + Math.abs(Math.round((x.a / x.b - 1) * 100)) + '%';
+  /* ranking por valor vendido: cliente (ou grupo de lojas) com as marcas que compra, e marcas */
+  const noAno = l => l.filter(p => !ds.an || p.data.slice(0, 4) === ds.an);
+  function rank(l, k, n) {
+    const o = new Map(); l.forEach(p => { const c = k(p), g = o.get(c) || { n: n(p), val: 0, pec: 0, cl: new Set(), lj: [] }; g.val += p.valor; g.pec += p.pecas; g.cl.add(p.cnpj || cn(p.cliente)); g.lj.push(p); o.set(c, g); });
+    return [...o.values()].sort((a, b) => b.val - a.val);
+  }
+  function maiores(l) {
+    const g = p => ds.gr === 'grupo' && D.grupos && D.grupos[p.cnpj] || '';
+    return rank(l, p => g(p) ? 'g' + cn(g(p)) : p.cnpj || cn(p.cliente), p => g(p) || p.cliente).map(x => Object.assign(x, { n: x.cl.size > 1 ? x.n + ' (' + x.cl.size + ' lojas)' : x.lj[0].cliente, m: rank(x.lj, p => cn(p.marca), p => p.marca) }));
+  }
+  const topo1 = x => maiores(x.lj)[0];
+  const rkH = (x, i, mx, t, de, tx) => `<div class="p-bar p-rko"><b class="p-pos">${i + 1}º</b><div><span class="p-l"><strong>${esc(x.n)}</strong><b>${din0(x.val)}</b></span><span class="p-t"><i style="width:${(x.val / mx * 100).toFixed(1)}%"></i></span><span class="p-m">${pc1(x.val, t)} ${de} · ${tx}</span></div></div>`;
+  const pc1 = (a, b) => (b ? a / b * 100 : 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
   function cresce(vs, cols, marcas) {
     const pares = []; let op = [], bs = '';
     if (ds.col) { op = cols(ds.marca).filter(c => c !== ds.col); bs = op.includes(ds.base) ? ds.base : anterior(ds.marca, ds.col, op); if (bs) pares.push([ds.marca, ds.col, bs]); }
@@ -394,9 +414,12 @@ window.PedidosTela = (function () {
     if (X.todos && X.mreps.length) poe('Meta por representante', 'Venda dos clientes pelos quais cada um é responsável', X.mreps.map(barM));
     if (X.fatia && X.fatia.rs.length) { const f = X.fatia, q = f.cs.map((c, i) => i).filter(i => i), pg = []; for (let i = 0; i < Math.max(1, q.length); i += 6) pg.push([0].concat(q.slice(i, i + 6)));
       pg.forEach((ix, n) => { for (let j = 0; j < f.rs.length; j += 9) S.push({ t: 'Representante x Collab' + (n || j ? ' (continuação)' : ''), s: 'Quanto cada um vendeu dentro do total da Collab', tab: { h: ix.map(i => f.cs[i].n), l: f.rs.slice(j, j + 9).map(r => [r.n, ix.map(i => r.c[i])]), t: ix.map(i => din0(f.cs[i].t)) } }); }); }
-    const fa = X.clientes('falta').slice(0, 10), be = X.clientes('vendeu').slice(0, 10), up = X.cresce.lista('mais').slice(0, 10), dn = X.cresce.lista('menos').slice(0, 10);
+    const fa = X.clientes('falta').slice(0, 10), up = X.cresce.lista('mais').slice(0, 10), dn = X.cresce.lista('menos').slice(0, 10);
     const barD = l => { const mx = Math.max(1, ...l.map(x => Math.abs(x.a - x.b))); return l.map(x => ({ n: x.n, v: difT(x).slice(2), p: Math.abs(x.a - x.b) / mx, ok: x.a >= x.b, cz: x.a < x.b, x: difD(x) + ' · ' + difP(x) })); };
-    if (be.length) S.push({ t: 'Clientes que mais compraram', s: filtro, b: be.map(barM) });
+    const mxs = X.maiores, tt = mxs.reduce((s, x) => s + x.val, 0), sp = filtro + (ds.an ? ' · pedidos de ' + ds.an : '') + ' · valor vendido', dn_ = X.todos ? ' da Collab' : ' das suas vendas';
+    const barR = (l, tx) => l.slice(0, 10).map((x, i) => ({ n: (i + 1) + 'º ' + x.n, v: din0(x.val), p: x.val / l[0].val, x: pc1(x.val, tt) + dn_ + ' · ' + tx(x) }));
+    if (mxs.length) S.push({ t: ds.rep || !X.todos ? 'Maiores clientes' : 'Maiores clientes da Collab', s: sp, b: barR(mxs, x => x.m.map(y => y.n + ' ' + din0(y.val)).join(' · ')) });
+    if (X.rmarcas.length > 1) S.push({ t: 'Marcas que mais vendem', s: sp, b: barR(X.rmarcas, x => num(x.cl.size) + (x.cl.size === 1 ? ' cliente' : ' clientes') + ' · maior: ' + topo1(x).n) });
     if (fa.length) S.push({ t: 'Onde está o que falta para a meta', s: 'Clientes com a maior diferença entre meta e realizado', b: fa.map(barM) });
     if (up.length) S.push({ t: 'Clientes que mais cresceram', s: X.cresce.txt, b: barD(up) });
     if (dn.length) S.push({ t: 'Clientes que caíram ou ainda não compraram', s: X.cresce.txt, b: barD(dn) });
@@ -925,6 +948,7 @@ window.PedidosTela = (function () {
     if (t.f === 'dmarca') { ds.marca = ev.target.value; ds.col = ''; ds.base = ''; return desenha(); }
     if (t.f === 'dcol') { ds.col = ev.target.value; ds.base = ''; return desenha(); }
     if (t.f === 'drep') { ds.rep = ev.target.value; return desenha(); }
+    if (t.f === 'dano') { const y = window.scrollY; ds.an = ev.target.value; desenha(); return window.scrollTo(0, y); }
     if (t.f === 'dper') { ds.per = ev.target.value; return; }
     if (t.f === 'dbase') { const y = window.scrollY; ds.base = ev.target.value; desenha(); return window.scrollTo(0, y); }
     if (t.f === 'rmarca') { rl.marca = ev.target.value; rl.col = ''; return desenha(); }
