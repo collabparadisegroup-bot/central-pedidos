@@ -1,7 +1,7 @@
 /* ===== Controle de pedidos: lançar, acompanhar por representante e prever entregas =====
    O MESMO arquivo é usado no app do celular (index.html) e na Central do computador (colado no App.html).
    Uso: PedidosTela.abrir(elemento, { api, token, toast }) */
-const PedidosTela = (function () {
+window.PedidosTela = (function () {
   'use strict';
   const CSS = `
 .ped{container-type:inline-size;font-size:14px}
@@ -113,7 +113,7 @@ const PedidosTela = (function () {
     return s === '' ? NaN : Number(s);
   }
   let B = null, O = null, T = '', D = null, F = null, msg = '', conf = false, ocupado = false, lim = 60;
-  let IM = null;
+  let IM = null, lido = 0;
   let rl = { marca: '', col: '', per: '' };
   let aba = 'ped', MA = '', MF = null, mq = '', mf = { q: '', rep: '', sit: '' };
   let fil = { q: '', per: '', rep: '', marca: '', col: '', can: false };
@@ -125,11 +125,11 @@ const PedidosTela = (function () {
     box.innerHTML = ''; box.appendChild(B);
     B.addEventListener('click', clique); B.addEventListener('input', digita); B.addEventListener('change', muda);
     B.addEventListener('submit', ev => { ev.preventDefault(); if (MF) salvarMeta(); else salvar(); });
-    if (D) desenha(); else carregar();
+    if (D && (F || MF || IM || Date.now() - lido < 60000)) desenha(); else carregar();   // dado velho é buscado de novo; o que está sendo digitado fica
   }
   async function carregar() {
     const eu = T; B.innerHTML = '<div class="p-vz">Carregando os pedidos…</div>';
-    try { const r = await O.api('dadosPedidos', T); if (eu !== T) return; D = r; desenha(); }
+    try { const r = await O.api('dadosPedidos', T); if (eu !== T) return; D = r; lido = Date.now(); desenha(); }
     catch (e) { if (eu === T) B.innerHTML = '<div class="p-err">' + esc(e.message) + '</div><p><button class="p-b" type="button" data-p="recarrega">Tentar de novo</button></p>'; }
   }
   function desenha() {
@@ -203,13 +203,13 @@ const PedidosTela = (function () {
   const pc = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
   const nomeRep = e => (D.reps.find(r => r.email === e) || D.pedidos.map(p => ({ email: p.repEmail, nome: p.rep })).find(r => r.email === e) || { nome: e || 'Sem responsável' }).nome;
   function calcula(m) {
-    const ps = D.pedidos.filter(p => !p.cancelado && cn(p.marca) === cn(m.marca) && cn(p.colecao) === cn(m.colecao)), usados = new Set();
+    const ps = D.pedidos.filter(p => !p.cancelado && cn(p.marca) === cn(m.marca) && cn(p.colecao) === cn(m.colecao)), usados = new Set(); let extra = 0;
     const cli = m.clientes.map(c => {
       const l = ps.filter(p => !usados.has(p.id) && (p.cnpj && c.cnpj ? p.cnpj === c.cnpj : cn(p.cliente) === cn(c.nome))); l.forEach(p => usados.add(p.id));
-      const v = l.reduce((s, p) => s + p.valor, 0);
-      return Object.assign({}, c, { val: v, ped: l.length, sit: !l.length ? 'falta' : c.meta > 0 && v >= c.meta ? 'bateu' : 'atend' });
+      const o = c.outros || { ped: 0, valor: 0 }, v = l.reduce((s, p) => s + p.valor, 0) + o.valor, q = l.length + o.ped; extra += o.valor;
+      return Object.assign({}, c, { val: v, ped: q, sit: !q ? 'falta' : c.meta > 0 && v >= c.meta ? 'bateu' : 'atend' });
     });
-    const fora = ps.filter(p => !usados.has(p.id)), val = ps.reduce((s, p) => s + p.valor, 0), g = new Map();
+    const fora = ps.filter(p => !usados.has(p.id)), val = ps.reduce((s, p) => s + p.valor, 0) + extra, g = new Map();
     cli.forEach(c => { const x = g.get(c.rep) || { k: c.rep, n: nomeRep(c.rep), meta: 0, val: 0, cli: 0, at: 0 }; x.meta += c.meta; x.val += c.val; x.cli++; if (c.ped) x.at++; g.set(c.rep, x); });
     return { cli, fora, val, at: cli.filter(c => c.ped).length, reps: [...g.values()].sort((a, b) => b.meta - a.meta) };
   }
@@ -541,7 +541,7 @@ const PedidosTela = (function () {
       if (er.length) R.ruim.push({ n: l.n, c: o.cliente, er }); else ls.push(o);
     });
     /* o mesmo número repetido na planilha costuma ser um pedido aberto em várias linhas */
-    const kn = o => o.numero ? cn(o.marca) + '|' + cn(o.numero) : '', gr = new Map(); ls.forEach(o => { const k = kn(o); if (k) gr.set(k, (gr.get(k) || []).concat(o)); });
+    const kn = o => o.numero ? cn(o.marca) + '|' + String(o.numero).toLowerCase().replace(/[\s.]/g, '') : '', gr = new Map(); ls.forEach(o => { const k = kn(o); if (k) gr.set(k, (gr.get(k) || []).concat(o)); });
     const nRuim = new Set(); 
     gr.forEach(g => {
       if (g.length < 2) return; R.rep += g.length;
@@ -624,7 +624,7 @@ const PedidosTela = (function () {
       const el = o.querySelector('[data-r=arq]'); el.innerHTML = '<p class="p-m">Abrindo…</p>';
       try {
         const r = await O.api('abrirAnexo', T, p.id, b.dataset.a), u = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.b64), c => c.charCodeAt(0))], { type: r.tipo }));
-        el.innerHTML = (/^image\//.test(r.tipo) ? `<img src="${u}" alt="Cópia do pedido">` : '') + (O.demo ? '<p class="p-m">No sistema, aqui aparece o botão para abrir ou baixar o arquivo.</p>' : `<a class="p-b pri" href="${u}" target="_blank" download="${esc(r.nome)}">Baixar arquivo</a>`);
+        el.innerHTML = (r.tipo.indexOf('image/') === 0 ? `<img src="${u}" alt="Cópia do pedido">` : '') + (O.demo ? '<p class="p-m">No sistema, aqui aparece o botão para abrir ou baixar o arquivo.</p>' : `<a class="p-b pri" href="${u}" target="_blank" download="${esc(r.nome)}">Baixar arquivo</a>`);
       } catch (e) { el.innerHTML = '<div class="p-err">' + esc(e.message) + '</div>'; }
     });
     B.appendChild(o);
@@ -782,5 +782,5 @@ const PedidosTela = (function () {
     if (t.c === 'valor') { const n = lerNum(F.valor); if (n > 0) { F.valor = din(n).slice(3); ev.target.value = F.valor; } }
     if (t.c === 'pecas') { const n = lerNum(F.pecas); if (n > 0) { F.pecas = num(n); ev.target.value = F.pecas; } }
   }
-  return { abrir: abrir, limpar() { D = null; F = null; T = ''; } };
+  return { abrir: abrir, limpar() { D = null; F = null; MF = null; IM = null; T = ''; } };
 })();
